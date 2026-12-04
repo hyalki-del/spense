@@ -397,6 +397,7 @@ let taglineStep = 0;
 
 /* ---------- Initialization & Config ---------- */
 document.addEventListener('DOMContentLoaded', async () => {
+    initTouchFeedback();
     applyTheme(currentTheme);
     applyLanguage(currentLang);
     applyCurrency(currentCurrency);
@@ -427,6 +428,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (pinInput) pinInput.focus();
     }
 });
+
+function initTouchFeedback() {
+    const touchSelector = '.nav-link-tile, .theme-btn, .settlement-row';
+    const clearTouch = (el) => el?.classList?.remove('is-touching');
+
+    document.addEventListener('touchstart', (event) => {
+        const target = event.target?.closest?.(touchSelector);
+        if (target) {
+            target.classList.add('is-touching');
+        }
+    }, { passive: true });
+
+    ['touchend', 'touchcancel', 'touchmove'].forEach((evtName) => {
+        document.addEventListener(evtName, (event) => {
+            const target = event.target?.closest?.(touchSelector);
+            if (target) {
+                clearTouch(target);
+            } else {
+                document.querySelectorAll('.is-touching').forEach(clearTouch);
+            }
+        }, { passive: true });
+    });
+}
 
 async function loadConfig() {
     try {
@@ -548,7 +572,7 @@ function initTaglineCarousel() {
             const dirClass = `motion-${taglineItem?.dir || 'left'}`;
             wrapper.classList.add(dirClass);
             wrapper.innerHTML = `
-                <img src="logo.png" alt="SPENSE" class="h-32 sm:h-36 w-auto max-w-full object-contain mx-auto block" onerror="this.outerHTML='<span class=\\'theme-font-head text-2xl sm:text-3xl font-black tracking-tight\\'>SPENSE</span>'">
+                <img src="logo.png" alt="SPENSE" class="h-24 sm:h-28 w-auto max-w-full object-contain mx-auto block" onerror="this.outerHTML='<span class=\\'theme-font-head text-2xl sm:text-3xl font-black tracking-tight\\'>SPENSE</span>'">
             `;
         } else {
             const dirClass = `motion-${taglineItem?.dir || 'left'}`;
@@ -1747,15 +1771,15 @@ function renderSettlement() {
             tabindex="0"
             onclick="window.openSettlementModal('${escapeAttr(tr.from)}', '${escapeAttr(tr.to)}', ${tr.amount})"
             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.openSettlementModal('${escapeAttr(tr.from)}', '${escapeAttr(tr.to)}', ${tr.amount});}"
-            class="settlement-row flex items-center justify-between gap-2 p-3 rounded-xl border border-current/15 bg-current/5">
-            <div class="font-bold">
+            class="settlement-row flex items-center justify-between gap-2 p-3 rounded-xl border border-current/15 bg-current/5 min-w-0">
+            <div class="font-bold min-w-0 break-words">
                 <span class="font-black">${escapeHTML(tr.from)}</span>
                 <span class="opacity-70 mx-1">${escapeHTML(t.owesText)}</span>
                 <span class="font-black text-emerald-500">${sym}${tr.amount.toFixed(2)}</span>
                 <span class="opacity-70 mx-1">${escapeHTML(t.toText)}</span>
                 <span class="font-black">${escapeHTML(tr.to)}</span>
             </div>
-            <span class="text-[11px] font-extrabold opacity-75 whitespace-nowrap">${escapeHTML(t.clickToPay)}</span>
+            <span class="text-[11px] font-extrabold opacity-75 shrink-0">${escapeHTML(t.clickToPay)}</span>
         </div>
     `).join('');
 }
@@ -1784,7 +1808,7 @@ function renderHistory() {
         return `
             <li
                 onclick="window.startEditExpense(${idx})"
-                class="flex items-center justify-between gap-3 p-3 rounded-xl border border-current/15 bg-current/5 hover:bg-current/10 transition cursor-pointer ${isPay ? 'settlement-row' : ''}">
+                class="flex items-center justify-between gap-3 p-3 rounded-xl border border-current/15 bg-current/5 hover:bg-current/10 transition cursor-pointer min-w-0 ${isPay ? 'settlement-row' : ''}">
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-1.5">
                         <span class="font-mono text-[11px] opacity-70">${escapeHTML(formatToISODate(item.date))}</span>
@@ -1797,7 +1821,7 @@ function renderHistory() {
                         ${hintText ? `<span class="mx-1.5">•</span><span class="italic">${escapeHTML(hintText)}</span>` : ''}
                     </div>
                 </div>
-                <div class="text-right font-black text-sm whitespace-nowrap ${isPay ? 'text-emerald-500' : ''}">
+                <div class="text-right font-black text-sm whitespace-nowrap shrink-0 ${isPay ? 'text-emerald-500' : ''}">
                     ${sym}${(parseFloat(item.amount) || 0).toFixed(2)}
                 </div>
             </li>
