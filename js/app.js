@@ -136,7 +136,7 @@ function setSyncStatus(type, message) {
     }
 
     if (!type || !message) {
-        banner.className = 'hidden mt-1.5 text-xs font-extrabold px-2.5 py-1 rounded-lg inline-block mx-auto';
+        banner.className = 'hidden mt-3 w-full text-xs font-extrabold px-3 py-2 rounded-xl text-center';
         banner.innerText = '';
         return;
     }
@@ -147,13 +147,13 @@ function setSyncStatus(type, message) {
             ? 'status-success'
             : 'status-error';
 
-    banner.className = `mt-1.5 text-xs font-extrabold px-2.5 py-1 rounded-lg inline-block mx-auto ${stateClass}`;
+    banner.className = `mt-3 w-full text-xs font-extrabold px-3 py-2 rounded-xl text-center block ${stateClass}`;
     banner.innerText = message;
 
     if (type === 'success') {
         statusHideTimer = setTimeout(() => {
             setSyncStatus(null, '');
-        }, 3000);
+        }, 3500);
     }
 }
 
@@ -884,15 +884,17 @@ function render() {
     const symbolEl = document.getElementById('currencySymbol');
     if (symbolEl) symbolEl.innerText = currSym;
 
+    const memberBadge = document.getElementById('memberCountBadge');
+    if (memberBadge) memberBadge.innerText = String(ledgerData.members.length);
+
+    const expenseBadge = document.getElementById('expenseCountBadge');
+    if (expenseBadge) expenseBadge.innerText = String(ledgerData.expenses.length);
+
     const indicatorEl = document.getElementById('viewModeIndicator');
     if (indicatorEl) {
-        const banner = document.getElementById('syncStatusBanner');
-        const prevBannerClass = banner ? banner.className : 'hidden mt-1.5 text-xs font-extrabold px-2.5 py-1 rounded-lg inline-block mx-auto';
-        const prevBannerText = banner ? banner.innerText : '';
-
         indicatorEl.innerHTML = currentTab ? 
-            `<span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70">${t.activeLedgerLabel || 'Active ledger:'}</span><span class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block">${currentTab.toUpperCase()}</span><div id="syncStatusBanner" class="${escapeHTML(prevBannerClass)}">${escapeHTML(prevBannerText)}</div>` :
-            `<span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70">${t.activeLedgerLabel || 'Active ledger:'}</span><span class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block">${t.awaitingAuth || 'AWAITING AUTHENTICATION...'}</span><div id="syncStatusBanner" class="${escapeHTML(prevBannerClass)}">${escapeHTML(prevBannerText)}</div>`;
+            `<span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70">${t.activeLedgerLabel || 'Active ledger:'}</span><span class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block">${currentTab.toUpperCase()}</span>` :
+            `<span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70">${t.activeLedgerLabel || 'Active ledger:'}</span><span class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block">${t.awaitingAuth || 'AWAITING AUTHENTICATION...'}</span>`;
     }
 
     ['btnDeleteLedger', 'btnOpenShare', 'btnOpenSettings'].forEach(id => { document.getElementById(id)?.classList.toggle('hidden', !currentTab); });
