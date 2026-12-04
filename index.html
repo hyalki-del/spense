@@ -28,6 +28,7 @@
                     <div id="viewModeIndicator" class="flex flex-col text-left sm:text-center flex-grow min-w-[200px]">
                         <span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70" data-i18n="activeLedgerLabel">Active ledger:</span>
                         <span id="activeLedgerName" class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block" data-i18n="awaitingAuth">AWAITING AUTHENTICATION...</span>
+                        <div id="syncStatusBanner" class="hidden mt-1.5 text-xs font-extrabold px-2.5 py-1 rounded-lg inline-block mx-auto"></div>
                     </div>
 
                     <!-- Header Action Buttons -->
@@ -129,7 +130,6 @@
         </div>
     </div>
 
-    <!-- Welcome / Landing Modal -->
     <!-- Welcome / Landing Modal -->
     <div id="welcomeModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-3 pointer-events-auto">
         <div class="theme-card p-4 sm:p-5 max-w-md w-full space-y-3 shadow-2xl bg-white text-slate-900 pointer-events-auto">
