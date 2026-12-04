@@ -183,7 +183,9 @@ function extractLedgerSettings(data) {
 }
 
 function isSettlementItem(item) {
-    return Boolean(item && (item.category === 'Settlement' || (typeof item.category === 'string' && item.category.toLowerCase() === 'settlement')));
+    if (!item || !item.category) return false;
+    const cat = item.category.toString().trim().toLowerCase();
+    return cat === 'settlement' || cat === 'ödeme' || cat === 'odeme' || cat === 'ausgleich';
 }
 
 function setSyncStatus(type, message) {
@@ -868,7 +870,6 @@ function startEditExpense(id) {
     const exp = ledgerData.expenses.find(e => e.id.toString() === id.toString());
     if (!exp) return;
 
-    // Ödeme kayıtları için harcama düzenleme formuna değil, doğrudan Ödeme modalına yönlendir
     if (isSettlementItem(exp)) {
         openEditSettlementModal(exp.id);
         return;
@@ -930,10 +931,12 @@ async function updateExpense() {
     const splitWith = Array.from(checkboxes).map(cb => findMemberCanonical(cb.value));
     if (splitWith.length === 0) return;
 
-    // Mevcut kaydın kategorisini koru; yoksa seçili kategoriyi kullan
-    const preservedCategory = (existingExp && existingExp.category)
-        ? existingExp.category
-        : (document.getElementById('expenseCategory')?.value || "General");
+    const isPaymentRecord = Boolean(existingExp && isSettlementItem(existingExp));
+    const preservedCategory = isPaymentRecord
+        ? "Settlement"
+        : ((existingExp && existingExp.category)
+            ? existingExp.category
+            : (document.getElementById('expenseCategory')?.value || "General"));
 
     const prevExpenses = [...ledgerData.expenses];
     const updatedItem = { id: targetId, date, category: preservedCategory, desc, amount, paidBy, splitWith };
