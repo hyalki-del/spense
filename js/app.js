@@ -1,4 +1,3 @@
-
 /* ==========================================================================
    SPENSE - Group Expense Tracker & Settlement Engine (js/app.js)
    ========================================================================== */
@@ -12,11 +11,20 @@ const CURRENCY_SYMBOLS = {
     TRY: '₺'
 };
 
-const DEFAULT_CATEGORIES = [    'Food & Dining',    'Groceries',    'Transport',    'Accommodation',    'Entertainment',    'Utilities',    'Shopping',    'Other'];
+const DEFAULT_CATEGORIES = [
+    'Food & Dining',
+    'Groceries',
+    'Transport',
+    'Accommodation',
+    'Entertainment',
+    'Utilities',
+    'Shopping',
+    'Other'
+];
 
 const SETTLEMENT_CATEGORY = 'Settlement';
 
-const DEFAULT_CARD_ORDER = ['header', 'participants', 'expense', 'settlement', 'history'];
+const VALID_SECTIONS = ['participants', 'expense', 'settlement', 'history'];
 
 const TRANSLATIONS = {
     en: {
@@ -25,6 +33,10 @@ const TRANSLATIONS = {
         settingsBtn: '⚙ Settings',
         shareLinkBtn: 'Share Link',
         deleteBtn: 'Delete',
+        backBtn: 'Back',
+        navExpenseBtn: 'Expense',
+        navSettlementBtn: 'Balance Matrix',
+        navHistoryEditBtn: 'Activity / Edit',
         participantsTitle: 'Participants',
         participantsSub: 'Add or remove people from this group.',
         namePlaceholder: 'Name...',
@@ -131,6 +143,10 @@ const TRANSLATIONS = {
         settingsBtn: '⚙ Ayarlar',
         shareLinkBtn: 'Bağlantıyı Paylaş',
         deleteBtn: 'Sil',
+        backBtn: 'Geri',
+        navExpenseBtn: 'Harcama',
+        navSettlementBtn: 'Bakiye Matrisi',
+        navHistoryEditBtn: 'Hareketler/Düzenle',
         participantsTitle: 'Katılımcılar',
         participantsSub: 'Bu gruba kişi ekleyin veya çıkarın.',
         namePlaceholder: 'İsim...',
@@ -237,6 +253,10 @@ const TRANSLATIONS = {
         settingsBtn: '⚙ Einstellungen',
         shareLinkBtn: 'Link teilen',
         deleteBtn: 'Löschen',
+        backBtn: 'Zurück',
+        navExpenseBtn: 'Ausgabe',
+        navSettlementBtn: 'Saldenmatrix',
+        navHistoryEditBtn: 'Verlauf / Bearbeiten',
         participantsTitle: 'Teilnehmer',
         participantsSub: 'Personen zu dieser Gruppe hinzufügen oder entfernen.',
         namePlaceholder: 'Name...',
@@ -350,12 +370,12 @@ let pendingLang = currentLang;
 let pendingCurrency = currentCurrency;
 let pendingTheme = currentTheme;
 
+let activeSectionView = null;
+
 let ledgerData = {
     members: [],
     expenses: [],
-    settings: {
-        cardOrder: [...DEFAULT_CARD_ORDER]
-    }
+    settings: {}
 };
 
 let pendingMembers = [];
@@ -382,8 +402,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     applyCurrency(currentCurrency);
     populateCategorySelect();
     setDefaultDateInputs();
-    initDragAndDropCards();
     initTaglineCarousel();
+    updateNavigationVisibility();
 
     await loadConfig();
     await loadArchiveList();
@@ -453,6 +473,55 @@ async function apiRequest(payload = {}, method = 'POST') {
 
 function generateEntryId() {
     return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/* ---------- 4-Tile Navigation & Sub-Views ---------- */
+window.openSectionView = function (sectionName) {
+    if (!VALID_SECTIONS.includes(sectionName)) return;
+    activeSectionView = sectionName;
+    updateNavigationVisibility();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+window.closeSectionView = function () {
+    activeSectionView = null;
+    updateNavigationVisibility();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+function updateNavigationVisibility() {
+    const hubGrid = document.getElementById('navHubGrid');
+    const subWrapper = document.getElementById('activeSectionWrapper');
+    const panels = document.querySelectorAll('.section-panel');
+
+    if (!activeSectionView) {
+        hubGrid?.classList.remove('hidden');
+        subWrapper?.classList.add('hidden');
+        panels.forEach(p => p.classList.add('hidden'));
+        return;
+    }
+
+    hubGrid?.classList.add('hidden');
+    subWrapper?.classList.remove('hidden');
+    panels.forEach(panel => {
+        const viewId = panel.getAttribute('data-section-view');
+        panel.classList.toggle('hidden', viewId !== activeSectionView);
+    });
+}
+
+function updateTileBadges() {
+    const members = hasUnsavedMembers ? pendingMembers : ledgerData.members;
+    const transfers = computeSettlementTransfers();
+
+    const memberTileBadge = document.getElementById('tileMemberCount');
+    const currencyTileBadge = document.getElementById('tileCurrencyBadge');
+    const transferTileBadge = document.getElementById('tileTransferCount');
+    const historyTileBadge = document.getElementById('tileHistoryCount');
+
+    if (memberTileBadge) memberTileBadge.textContent = String(members.length);
+    if (currencyTileBadge) currencyTileBadge.textContent = getCurrencySymbol();
+    if (transferTileBadge) transferTileBadge.textContent = String(transfers.length);
+    if (historyTileBadge) historyTileBadge.textContent = String(ledgerData.expenses.length);
 }
 
 /* ---------- Welcome Carousel & 4-Directional Animation ---------- */
@@ -571,6 +640,7 @@ function applyCurrency(curr) {
     document.querySelectorAll('#currencySymbol, #settlementCurrencySymbol').forEach(el => {
         el.textContent = sym;
     });
+    updateTileBadges();
 }
 
 function getCurrencySymbol() {
@@ -700,13 +770,13 @@ window.createNewLedger = async function () {
         settings: {
             lang: currentLang,
             currency: currentCurrency,
-            theme: currentTheme,
-            cardOrder: [...DEFAULT_CARD_ORDER]
+            theme: currentTheme
         }
     };
     pendingMembers = [];
     hasUnsavedMembers = false;
     editingExpenseIndex = null;
+    activeSectionView = null;
 
     setSyncStatus('saving', t.savingStatus);
     try {
@@ -718,8 +788,7 @@ window.createNewLedger = async function () {
                 pin: pin,
                 theme: currentTheme,
                 currency: currentCurrency,
-                language: currentLang,
-                cardOrder: ledgerData.settings.cardOrder
+                language: currentLang
             });
             if (resp && resp.status === 'error') {
                 setSyncStatus('error', resp.message || t.errorStatus);
@@ -758,6 +827,7 @@ window.recallLedger = async function () {
     currentTab = ledgerName;
     currentPin = pin;
     editingExpenseIndex = null;
+    activeSectionView = null;
 
     setSyncStatus('saving', t.savingStatus);
     try {
@@ -778,10 +848,7 @@ window.recallLedger = async function () {
                 ...(payload.settings || {}),
                 lang: payload.language || payload.settings?.lang || currentLang,
                 currency: payload.currency || payload.settings?.currency || currentCurrency,
-                theme: payload.theme || payload.settings?.theme || currentTheme,
-                cardOrder: Array.isArray(payload.cardOrder)
-                    ? payload.cardOrder
-                    : (payload.settings?.cardOrder || [...DEFAULT_CARD_ORDER])
+                theme: payload.theme || payload.settings?.theme || currentTheme
             };
 
             if (ledgerData.settings.lang && TRANSLATIONS[ledgerData.settings.lang]) {
@@ -817,10 +884,7 @@ function completeAuthentication() {
     document.getElementById('btnOpenShare')?.classList.remove('hidden');
     document.getElementById('btnDeleteLedger')?.classList.remove('hidden');
 
-    if (Array.isArray(ledgerData.settings?.cardOrder) && ledgerData.settings.cardOrder.length > 0) {
-        applyCardOrder(ledgerData.settings.cardOrder);
-    }
-
+    updateNavigationVisibility();
     renderAll();
 }
 
@@ -844,7 +908,8 @@ window.deleteActiveLedger = async function () {
         }
         currentTab = '';
         currentPin = '';
-        ledgerData = { members: [], expenses: [], settings: { cardOrder: [...DEFAULT_CARD_ORDER] } };
+        activeSectionView = null;
+        ledgerData = { members: [], expenses: [], settings: {} };
         pendingMembers = [];
         hasUnsavedMembers = false;
         editingExpenseIndex = null;
@@ -858,6 +923,7 @@ window.deleteActiveLedger = async function () {
         document.getElementById('btnOpenShare')?.classList.add('hidden');
         document.getElementById('btnDeleteLedger')?.classList.add('hidden');
 
+        updateNavigationVisibility();
         renderAll();
         setSyncStatus('success', t.savedStatus);
         window.goHome();
@@ -942,8 +1008,7 @@ window.saveSettings = async function () {
                 pin: currentPin,
                 currency: currentCurrency,
                 theme: currentTheme,
-                language: currentLang,
-                cardOrder: ledgerData.settings.cardOrder || DEFAULT_CARD_ORDER
+                language: currentLang
             });
             if (resp && resp.status === 'error') {
                 setSyncStatus('error', resp.message || t.errorStatus);
@@ -997,6 +1062,7 @@ window.addMemberDirect = function () {
     input.value = '';
     renderMembers();
     syncSplitAndPayerOptions();
+    updateTileBadges();
 };
 
 window.removeMemberDirect = function (index) {
@@ -1005,6 +1071,7 @@ window.removeMemberDirect = function (index) {
     hasUnsavedMembers = true;
     renderMembers();
     syncSplitAndPayerOptions();
+    updateTileBadges();
 };
 
 window.saveMembers = async function () {
@@ -1306,7 +1373,7 @@ window.startEditExpense = function (index) {
     const splitArr = Array.isArray(item.splitWith) ? item.splitWith : (item.splitBetween || []);
     syncSplitAndPayerOptions(item.paidBy, splitArr);
 
-    document.getElementById('expenseFormSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.openSectionView('expense');
 };
 
 window.cancelEditExpense = function () {
@@ -1743,6 +1810,7 @@ function renderAll() {
     syncSplitAndPayerOptions();
     renderSettlement();
     renderHistory();
+    updateTileBadges();
 }
 
 /* ---------- Summary Copy & A4 Printable Report Generation ---------- */
@@ -1986,97 +2054,6 @@ window.generateLedgerReport = function () {
     }
 };
 
-/* ---------- Card Drag-and-Drop Reordering ---------- */
-function initDragAndDropCards() {
-    const container = document.getElementById('appContainer');
-    if (!container) return;
-
-    let draggedCard = null;
-
-    container.querySelectorAll('.card-drag-handle').forEach(handle => {
-        handle.addEventListener('dragstart', e => {
-            const card = handle.closest('[data-card-id]');
-            if (!card) return;
-            draggedCard = card;
-            card.style.opacity = '0.5';
-            if (e.dataTransfer) {
-                e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', card.getAttribute('data-card-id') || '');
-            }
-        });
-
-        handle.addEventListener('dragend', () => {
-            if (draggedCard) {
-                draggedCard.style.opacity = '';
-                draggedCard = null;
-            }
-        });
-    });
-
-    container.addEventListener('dragover', e => {
-        e.preventDefault();
-        if (!draggedCard) return;
-        const targetCard = e.target.closest('[data-card-id]');
-        if (!targetCard || targetCard === draggedCard) return;
-
-        const rect = targetCard.getBoundingClientRect();
-        const after = (e.clientY - rect.top) > rect.height / 2;
-        if (after) {
-            targetCard.after(draggedCard);
-        } else {
-            targetCard.before(draggedCard);
-        }
-    });
-
-    container.addEventListener('drop', async e => {
-        e.preventDefault();
-        if (!draggedCard) return;
-        draggedCard.style.opacity = '';
-        draggedCard = null;
-
-        const order = Array.from(container.querySelectorAll('[data-card-id]'))
-            .map(el => el.getAttribute('data-card-id'))
-            .filter(Boolean);
-
-        ledgerData.settings = {
-            ...(ledgerData.settings || {}),
-            cardOrder: order
-        };
-
-        if (currentTab && API_URL) {
-            try {
-                await apiRequest({
-                    action: 'updateSettings',
-                    tab: currentTab,
-                    pin: currentPin,
-                    currency: ledgerData.settings.currency || currentCurrency,
-                    theme: ledgerData.settings.theme || currentTheme,
-                    language: ledgerData.settings.lang || currentLang,
-                    cardOrder: order
-                });
-            } catch (_) {
-                // Ignore background layout sync error
-            }
-        }
-    });
-}
-
-function applyCardOrder(order) {
-    const container = document.getElementById('appContainer');
-    if (!container || !Array.isArray(order)) return;
-
-    const cardMap = {};
-    container.querySelectorAll('[data-card-id]').forEach(el => {
-        cardMap[el.getAttribute('data-card-id')] = el;
-    });
-
-    order.forEach(id => {
-        if (cardMap[id]) {
-            container.appendChild(cardMap[id]);
-        }
-    });
-}
-
 /* ---------- Date & HTML Helpers ---------- */
 function setDefaultDateInputs() {
     const todayISO = formatToISODate(new Date());
@@ -2116,14 +2093,3 @@ function escapeAttr(str) {
         .replace(/'/g, "\\'")
         .replace(/"/g, '&quot;');
 }
-```[cite: 3]
-
-### Doğrulama
-* **Rapor ekranı:** Defter açıkken **Rapor Oluştur** butonuna basın; yeni sekme beyaz arka plan ve siyah yazılarla açılır, en üst sağda **Yazdır** butonu görünür[cite: 3].
-* **A4 PDF:** **Yazdır** butonuna tıklandığında sayfa boyutu A4 olarak ayarlanır, yazdır butonunun kendisi PDF/çıktıdan gizlenir ve **PDF olarak kaydet** seçeneğiyle `.pdf` oluşturabilirsiniz[cite: 1, 3].
-
-<ElicitationsGroup message="Rapor veya diğer ekranlarla ilgili başka bir düzenleme gerekiyor mu?">
-  <Elicitation label="A4 yerleşimini test ettim" query="Rapor ekranı beyaz zemin ve siyah yazıyla açılıyor, Yazdır butonuyla A4 PDF alabiliyorum."/>
-  <Elicitation label="iOS'ta hâlâ sorun var" query="iOS'ta welcomeModal veya başka bir ekranda hâlâ kaydırma/görünüm sorunu yaşıyorum."/>
-  <Elicitation label="Tablolar sığmıyor" query="A4 PDF çıktısında tablo sütunları dar geldi, yazdırma düzenini sıkılaştıralım."/>
-</ElicitationsGroup>
