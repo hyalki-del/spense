@@ -76,3 +76,13 @@ body { background-color: var(--bg-main); color: var(--text-main); font-family: v
 .status-saving { background-color: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
 .status-success { background-color: #d1fae5; color: #065f46; border: 1px solid #10b981; }
 .status-error { background-color: #ffe4e6; color: #9f1239; border: 1px solid #f43f5e; }
+
+.settlement-row {
+    cursor: pointer;
+    transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.settlement-row:hover {
+    background-color: #ecfdf5;
+    border-color: #34d399;
+    transform: translateY(-1px);
+}
