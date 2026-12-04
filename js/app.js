@@ -466,11 +466,11 @@ function initTaglineCarousel() {
         wrapper.className = 'w-full h-full flex flex-col items-center justify-center px-2';
 
         if (idx === 0) {
-            wrapper.classList.add('motion-left');
-            wrapper.innerHTML = `
-                <img src="logo.png" alt="SPENSE" class="h-28 sm:h-32 w-auto object-contain mx-auto" onerror="this.outerHTML='<span class=\\'theme-font-head text-2xl sm:text-3xl font-black tracking-tight\\'>SPENSE</span>'">
-            `;
-        } else {
+    wrapper.classList.add('motion-left');
+    wrapper.innerHTML = `
+        <img src="logo.png" alt="SPENSE" class="h-[21rem] sm:h-[24rem] w-auto max-w-none object-contain mx-auto" onerror="this.outerHTML='<span class=\\'theme-font-head text-2xl sm:text-3xl font-black tracking-tight\\'>SPENSE</span>'">
+    `;
+} else {
             const item = slides[idx - 1];
             const dirClass = `motion-${item.dir || 'left'}`;
             wrapper.classList.add(dirClass);
