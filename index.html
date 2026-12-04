@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SPENSE - Group Expense Tracker</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="css/styles.css?v=3">
+    <link rel="stylesheet" href="css/styles.css?v=4">
 </head>
 <body class="min-h-screen p-3 sm:p-8 antialiased">
     <div class="max-w-5xl mx-auto space-y-6">
@@ -141,7 +141,7 @@
         <div class="theme-card bg-white p-6 max-w-md w-full space-y-4 shadow-2xl text-slate-900">
             <div class="flex justify-between items-center border-b border-slate-200 pb-3">
                 <h3 id="settlementModalTitle" data-i18n="settlementModalTitle" class="text-sm font-black uppercase tracking-wider">Record Payment</h3>
-                <button id="btnCloseSettlementModal" type="button" onclick="window.closeSettlementModal()" class="text-slate-500 hover:text-slate-900 text-xl font-bold cursor-pointer">×</button>
+                <button id="btnCloseSettlementModal" type="button" onclick="window.closeSettlementModal()" data-i18n-title="closeBtn" title="Close" class="text-slate-500 hover:text-slate-900 text-xl font-bold cursor-pointer">×</button>
             </div>
 
             <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950">
@@ -230,13 +230,13 @@
     <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 pointer-events-auto">
         <div class="theme-card bg-white p-6 max-w-md w-full space-y-6 shadow-2xl text-slate-900">
             <div class="flex justify-between items-center border-b border-slate-200 pb-3">
-                <h3 class="text-sm font-black uppercase tracking-wider">Ledger Settings</h3>
-                <button id="btnCloseSettings" type="button" onclick="window.closeSettingsModal()" class="text-slate-500 hover:text-slate-900 text-xl font-bold cursor-pointer">×</button>
+                <h3 data-i18n="settingsModalTitle" class="text-sm font-black uppercase tracking-wider">Ledger Settings</h3>
+                <button id="btnCloseSettings" type="button" onclick="window.closeSettingsModal()" data-i18n-title="closeBtn" title="Close" class="text-slate-500 hover:text-slate-900 text-xl font-bold cursor-pointer">×</button>
             </div>
 
             <!-- Language Buttons -->
             <div class="space-y-2">
-                <label class="text-xs font-extrabold text-slate-800 block uppercase tracking-wider">Language</label>
+                <label data-i18n="languageLabel" class="text-xs font-extrabold text-slate-800 block uppercase tracking-wider">Language</label>
                 <div class="grid grid-cols-3 gap-2">
                     <button type="button" onclick="window.selectSettingsLang('tr')" id="setLangTR" class="theme-btn py-2.5 px-3 flex items-center justify-center gap-2 text-xs font-extrabold border-2 border-slate-200 rounded-xl hover:border-slate-400 bg-slate-50 transition cursor-pointer">
                         TÜRKÇE
@@ -252,7 +252,7 @@
 
             <!-- Currency Buttons -->
             <div class="space-y-2">
-                <label class="text-xs font-extrabold text-slate-800 block uppercase tracking-wider">Currency</label>
+                <label data-i18n="currencyLabel" class="text-xs font-extrabold text-slate-800 block uppercase tracking-wider">Currency</label>
                 <div class="grid grid-cols-3 gap-2">
                     <button type="button" onclick="window.selectSettingsCurrency('USD')" id="setCurrUSD" class="theme-btn py-2.5 px-3 flex items-center justify-center gap-1.5 text-xs font-extrabold border-2 border-slate-200 rounded-xl hover:border-slate-400 bg-slate-50 transition cursor-pointer">
                         <span class="text-base font-black">$</span> USD
@@ -268,7 +268,7 @@
 
             <!-- Theme Buttons -->
             <div class="space-y-2">
-                <label class="text-xs font-extrabold text-slate-800 block uppercase tracking-wider">Visual Template</label>
+                <label data-i18n="themeLabel" class="text-xs font-extrabold text-slate-800 block uppercase tracking-wider">Visual Template</label>
                 <div class="grid grid-cols-3 gap-2">
                     <button type="button" onclick="window.selectSettingsTheme('Silk')" id="setThemeSilk" class="theme-btn py-3 px-2 border-2 border-slate-200 bg-slate-50 rounded-xl text-center transition cursor-pointer">
                         <span class="block text-xs font-black font-sans text-slate-900">Silk</span>
@@ -282,7 +282,7 @@
                 </div>
             </div>
 
-            <button id="btnSaveSettings" type="button" onclick="window.saveSettings()" class="w-full theme-btn bg-lime-400 hover:bg-lime-500 text-slate-900 py-3 text-xs font-black uppercase tracking-wider rounded-xl cursor-pointer">Save Settings</button>
+            <button id="btnSaveSettings" type="button" onclick="window.saveSettings()" data-i18n="saveSettingsBtn" class="w-full theme-btn bg-lime-400 hover:bg-lime-500 text-slate-900 py-3 text-xs font-black uppercase tracking-wider rounded-xl cursor-pointer">Save Settings</button>
         </div>
     </div>
 
@@ -291,7 +291,7 @@
         <div class="theme-card bg-white p-6 max-w-md w-full space-y-4 shadow-2xl text-slate-900">
             <div class="flex justify-between items-center border-b border-slate-200 pb-2">
                 <h3 data-i18n="shareLinkHeader" class="text-xs font-black uppercase tracking-wider">Share Ledger Link</h3>
-                <button id="btnCloseShare" type="button" onclick="window.closeShareModal()" class="text-slate-500 hover:text-slate-900 text-xl font-bold cursor-pointer">×</button>
+                <button id="btnCloseShare" type="button" onclick="window.closeShareModal()" data-i18n-title="closeBtn" title="Close" class="text-slate-500 hover:text-slate-900 text-xl font-bold cursor-pointer">×</button>
             </div>
             <p data-i18n="shareLinkSub" class="text-xs font-medium text-slate-600">Anyone with this link will only need to enter the 4-digit PIN to access this ledger.</p>
             <div class="flex gap-2">
@@ -302,6 +302,6 @@
     </div>
 
     <!-- Single Script Entrypoint -->
-    <script src="js/app.js?v=3"></script>
+    <script src="js/app.js?v=4"></script>
 </body>
 </html>
