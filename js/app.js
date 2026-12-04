@@ -468,7 +468,7 @@ function initTaglineCarousel() {
         if (idx === 0) {
             wrapper.classList.add('motion-left');
             wrapper.innerHTML = `
-                <img src="logo.png" alt="SPENSE" class="h-14 sm:h-16 w-auto object-contain mx-auto" onerror="this.outerHTML='<span class=\\'theme-font-head text-2xl sm:text-3xl font-black tracking-tight\\'>SPENSE</span>'">
+                <img src="logo.png" alt="SPENSE" class="h-28 sm:h-32 w-auto object-contain mx-auto" onerror="this.outerHTML='<span class=\\'theme-font-head text-2xl sm:text-3xl font-black tracking-tight\\'>SPENSE</span>'">
             `;
         } else {
             const item = slides[idx - 1];
