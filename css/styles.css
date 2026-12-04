@@ -53,9 +53,10 @@ body { background-color: var(--bg-main); color: var(--text-main); font-family: v
 .theme-input:focus { border-color: var(--text-main); box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.1); }
 [data-theme="toon"] .theme-input { border: 3px solid var(--border-color); box-shadow: 2px 2px 0px #0f172a; }
 
-.theme-btn { border: 2px solid var(--border-color); border-radius: 0.85rem; font-weight: 800; box-shadow: var(--btn-shadow); transition: transform 0.1s ease, filter 0.2s ease; }
-.theme-btn:hover { filter: brightness(1.05); }
-.theme-btn:active { transform: translateY(2px); box-shadow: none; }
+.theme-btn { border: 2px solid var(--border-color); border-radius: 0.85rem; font-weight: 800; box-shadow: var(--btn-shadow); transition: transform 0.1s ease, filter 0.2s ease, opacity 0.2s ease; }
+.theme-btn:hover:not(:disabled) { filter: brightness(1.05); }
+.theme-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+.theme-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 [data-theme="toon"] .theme-btn { border: 3px solid var(--border-color); box-shadow: 3px 3px 0px #0f172a; }
 
 .card-drag-handle {
@@ -71,3 +72,7 @@ body { background-color: var(--bg-main); color: var(--text-main); font-family: v
     box-shadow: 0 0 0 2px #0f172a !important;
     transform: scale(1.02);
 }
+
+.status-saving { background-color: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+.status-success { background-color: #d1fae5; color: #065f46; border: 1px solid #10b981; }
+.status-error { background-color: #ffe4e6; color: #9f1239; border: 1px solid #f43f5e; }
