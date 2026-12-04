@@ -59,7 +59,7 @@ const TRANSLATIONS = {
         reportHistoryTitle: "ITEMIZED TRANSACTION HISTORY", reportPaidBy: "Paid By", reportSplitWith: "Split With",
         savingText: "Saving...", successText: "Saved to Google Sheets.", errorPrefix: "ERROR:",
         saveFailedMsg: "Failed to save to Google Sheets. Please check your connection and try again.",
-        settlementModalTitle: "Record Payment", payerLabel: "Payer:", payToLabel: "To", savePaymentBtn: "Save Payment",
+        settlementModalTitle: "Record Payment", editSettlementModalTitle: "Update Payment", payerLabel: "Payer:", payToLabel: "To", savePaymentBtn: "Save Payment",
         recordPaymentAction: "Record Payment", paymentDescPrefix: "Payment to", noPaymentsRecorded: "No settlement payments recorded yet.",
         invalidAmountMsg: "Please enter a valid payment amount greater than zero.",
         categories: { "Food & Drink": "Food & Drink", "Transport": "Transport", "Accommodation": "Accommodation", "Shopping": "Shopping", "Entertainment": "Entertainment", "Settlement": "Settlement", "Other": "Other" },
@@ -97,7 +97,7 @@ const TRANSLATIONS = {
         reportHistoryTitle: "DETAYLI İŞLEM GEÇMİŞİ", reportPaidBy: "Ödeyen", reportSplitWith: "Paylaşanlar",
         savingText: "Kaydediliyor...", successText: "Başarılı: Google Sheets'e kaydedildi.", errorPrefix: "HATA:",
         saveFailedMsg: "Google Sheets'e kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
-        settlementModalTitle: "Ödeme Kaydet", payerLabel: "Ödeyen:", payToLabel: "Kime", savePaymentBtn: "Ödemeyi Kaydet",
+        settlementModalTitle: "Ödeme Kaydet", editSettlementModalTitle: "Ödemeyi Güncelle", payerLabel: "Ödeyen:", payToLabel: "Kime", savePaymentBtn: "Ödemeyi Kaydet",
         recordPaymentAction: "Ödeme Gir", paymentDescPrefix: "Ödeme:", noPaymentsRecorded: "Henüz borç ödemesi kaydedilmedi.",
         invalidAmountMsg: "Lütfen sıfırdan büyük geçerli bir tutar girin.",
         categories: { "Food & Drink": "Yiyecek & İçecek", "Transport": "Ulaşım", "Accommodation": "Konaklama", "Shopping": "Alışveriş", "Entertainment": "Eğlence", "Settlement": "Ödeme", "Other": "Diğer" },
@@ -135,7 +135,7 @@ const TRANSLATIONS = {
         reportHistoryTitle: "TRANSAKTIONSVERLAUF", reportPaidBy: "Bezahlt von", reportSplitWith: "Aufgeteilt mit",
         savingText: "Wird gespeichert...", successText: "Erfolgreich in Google Sheets gespeichert.", errorPrefix: "FEHLER:",
         saveFailedMsg: "Speichern in Google Sheets fehlgeschlagen. Bitte Verbindung prüfen.",
-        settlementModalTitle: "Zahlung Erfassen", payerLabel: "Zahler:", payToLabel: "An", savePaymentBtn: "Zahlung Speichern",
+        settlementModalTitle: "Zahlung Erfassen", editSettlementModalTitle: "Zahlung Aktualisieren", payerLabel: "Zahler:", payToLabel: "An", savePaymentBtn: "Zahlung Speichern",
         recordPaymentAction: "Zahlung Erfassen", paymentDescPrefix: "Zahlung an", noPaymentsRecorded: "Noch keine Ausgleichszahlungen erfasst.",
         invalidAmountMsg: "Bitte geben Sie einen gültigen Betrag größer als null ein.",
         categories: { "Food & Drink": "Essen & Trinken", "Transport": "Transport", "Accommodation": "Unterkunft", "Shopping": "Einkaufen", "Entertainment": "Unterhaltung", "Settlement": "Ausgleich", "Other": "Sonstiges" },
@@ -183,7 +183,7 @@ function extractLedgerSettings(data) {
 }
 
 function isSettlementItem(item) {
-    return (item && item.category === 'Settlement');
+    return Boolean(item && (item.category === 'Settlement' || (typeof item.category === 'string' && item.category.toLowerCase() === 'settlement')));
 }
 
 function setSyncStatus(type, message) {
@@ -260,16 +260,26 @@ function getLocalizedCategory(catKey) {
 }
 
 // --- SETTLEMENT PAYMENT MODAL ENGINE ---
-function openSettlementModal(debtor, creditor, amount) {
+function openSettlementModal(debtor, creditor, amount, existingPayment = null) {
     if (!currentTab) return;
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
-    const canonicalDebtor = findMemberCanonical(debtor);
-    const canonicalCreditor = findMemberCanonical(creditor);
-    const numAmount = Math.max(0.01, parseFloat(amount) || 0);
+    const isEditing = Boolean(existingPayment && existingPayment.id !== undefined && existingPayment.id !== null);
+
+    const canonicalDebtor = findMemberCanonical(isEditing ? existingPayment.paidBy : debtor);
+    const splitArr = isEditing
+        ? (Array.isArray(existingPayment.splitWith) ? existingPayment.splitWith : (existingPayment.splitBetween || []))
+        : [];
+    const canonicalCreditor = findMemberCanonical(isEditing ? (splitArr[0] || creditor) : creditor);
+    const numAmount = Math.max(0.01, parseFloat(isEditing ? existingPayment.amount : amount) || 0);
 
     activeSettlementPayment = {
+        mode: isEditing ? 'edit' : 'create',
+        id: isEditing ? existingPayment.id.toString() : null,
+        date: isEditing ? formatToISODate(existingPayment.date) : formatToISODate(new Date()),
         from: canonicalDebtor,
         to: canonicalCreditor,
+        desc: isEditing ? (existingPayment.desc || `${t.paymentDescPrefix} ${canonicalCreditor}`) : null,
+        category: "Settlement",
         suggestedAmount: numAmount
     };
 
@@ -280,15 +290,22 @@ function openSettlementModal(debtor, creditor, amount) {
     const amtEl = document.getElementById('settlementAmountInput');
     const symEl = document.getElementById('settlementCurrencySymbol');
 
-    if (titleEl) titleEl.innerText = t.settlementModalTitle;
+    if (titleEl) titleEl.innerText = isEditing ? (t.editSettlementModalTitle || t.settlementModalTitle) : t.settlementModalTitle;
     if (payerEl) payerEl.innerText = canonicalDebtor;
-    if (dateEl) dateEl.value = formatToISODate(new Date());
+    if (dateEl) dateEl.value = activeSettlementPayment.date;
     if (toEl) toEl.value = canonicalCreditor;
     if (amtEl) amtEl.value = numAmount.toFixed(2);
     if (symEl) symEl.innerText = getCurrencySymbol();
 
     document.getElementById('settlementModal')?.classList.remove('hidden');
     amtEl?.focus();
+}
+
+function openEditSettlementModal(id) {
+    const item = ledgerData.expenses.find(e => e.id.toString() === id.toString());
+    if (!item) return;
+    const splitArr = Array.isArray(item.splitWith) ? item.splitWith : (item.splitBetween || []);
+    openSettlementModal(item.paidBy, splitArr[0] || '', item.amount, item);
 }
 
 function closeSettlementModal() {
@@ -300,6 +317,7 @@ async function submitSettlementPayment() {
     if (!activeSettlementPayment || !currentTab) return;
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
 
+    const isEditing = activeSettlementPayment.mode === 'edit' && activeSettlementPayment.id;
     const date = formatToISODate(document.getElementById('settlementDate')?.value);
     const toMember = findMemberCanonical(document.getElementById('settlementToInput')?.value || activeSettlementPayment.to);
     const fromMember = findMemberCanonical(activeSettlementPayment.from);
@@ -310,8 +328,11 @@ async function submitSettlementPayment() {
         return;
     }
 
-    const id = Date.now().toString();
-    const desc = `${t.paymentDescPrefix} ${toMember}`;
+    const id = isEditing ? activeSettlementPayment.id.toString() : Date.now().toString();
+    const desc = isEditing
+        ? (activeSettlementPayment.desc || `${t.paymentDescPrefix} ${toMember}`)
+        : `${t.paymentDescPrefix} ${toMember}`;
+
     const paymentRecord = {
         id,
         date,
@@ -322,21 +343,31 @@ async function submitSettlementPayment() {
         splitWith: [toMember]
     };
 
-    ledgerData.expenses.push(paymentRecord);
+    const prevExpenses = [...ledgerData.expenses];
+
+    if (isEditing) {
+        const idx = ledgerData.expenses.findIndex(e => e.id.toString() === id);
+        if (idx !== -1) ledgerData.expenses[idx] = paymentRecord;
+        else ledgerData.expenses.push(paymentRecord);
+    } else {
+        ledgerData.expenses.push(paymentRecord);
+    }
+
     closeSettlementModal();
     render();
 
     setBusyState(['btnRecordExpense', 'btnConfirmSettlement'], true);
     setSyncStatus('saving', t.savingText);
 
-    const res = await callBackend('addExpense', paymentRecord);
+    const actionName = isEditing ? 'updateExpense' : 'addExpense';
+    const res = await callBackend(actionName, paymentRecord);
 
     setBusyState(['btnRecordExpense', 'btnConfirmSettlement'], false);
 
     if (res && res.status === "success") {
         setSyncStatus('success', t.successText);
     } else {
-        ledgerData.expenses = ledgerData.expenses.filter(e => e.id.toString() !== id);
+        ledgerData.expenses = prevExpenses;
         render();
         setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
         alert(`${t.errorPrefix} ${t.saveFailedMsg}`);
@@ -836,6 +867,12 @@ async function deleteMember(name, event) {
 function startEditExpense(id) {
     const exp = ledgerData.expenses.find(e => e.id.toString() === id.toString());
     if (!exp) return;
+
+    // Ödeme kayıtları için harcama düzenleme formuna değil, doğrudan Ödeme modalına yönlendir
+    if (isSettlementItem(exp)) {
+        openEditSettlementModal(exp.id);
+        return;
+    }
     
     editingExpenseId = id.toString();
     render();
@@ -874,6 +911,15 @@ function resetExpenseForm() {
 async function updateExpense() {
     if (!editingExpenseId) return;
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
+    const targetId = editingExpenseId;
+    const existingExp = ledgerData.expenses.find(e => e.id.toString() === targetId);
+
+    if (existingExp && isSettlementItem(existingExp)) {
+        editingExpenseId = null;
+        openEditSettlementModal(existingExp.id);
+        return;
+    }
+
     const date = formatToISODate(document.getElementById('expenseDate')?.value);
     const desc = document.getElementById('expenseDesc')?.value.trim();
     const amount = parseFloat(document.getElementById('expenseAmount')?.value);
@@ -884,10 +930,13 @@ async function updateExpense() {
     const splitWith = Array.from(checkboxes).map(cb => findMemberCanonical(cb.value));
     if (splitWith.length === 0) return;
 
-    const category = document.getElementById('expenseCategory')?.value || "General";
+    // Mevcut kaydın kategorisini koru; yoksa seçili kategoriyi kullan
+    const preservedCategory = (existingExp && existingExp.category)
+        ? existingExp.category
+        : (document.getElementById('expenseCategory')?.value || "General");
+
     const prevExpenses = [...ledgerData.expenses];
-    const targetId = editingExpenseId;
-    const updatedItem = { id: targetId, date, category, desc, amount, paidBy, splitWith };
+    const updatedItem = { id: targetId, date, category: preservedCategory, desc, amount, paidBy, splitWith };
 
     const idx = ledgerData.expenses.findIndex(e => e.id.toString() === targetId);
     if (idx !== -1) ledgerData.expenses[idx] = updatedItem;
@@ -1235,6 +1284,9 @@ function renderHistory() {
             const displaySplits = rawSplits.map(s => findMemberCanonical(s));
             const splitCount = displaySplits.length;
             const localizedCat = getLocalizedCategory(e.category);
+            const editHandler = isSettlementItem(e)
+                ? `window.openEditSettlementModal(this.getAttribute('data-id'))`
+                : `window.startEditExpense(this.getAttribute('data-id'))`;
 
             return `
             <li class="p-2.5 rounded-xl border border-current/15 flex justify-between items-center bg-current/5 gap-2">
@@ -1244,7 +1296,7 @@ function renderHistory() {
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
                     <span class="font-extrabold text-sm">${getCurrencySymbol()}${parseFloat(e.amount).toFixed(2)}</span>
-                    <button type="button" data-id="${e.id}" onclick="window.startEditExpense(this.getAttribute('data-id'))" class="theme-btn px-2.5 py-1 text-[10px] font-black uppercase tracking-wider bg-amber-300 text-slate-900 cursor-pointer hover:bg-amber-400">
+                    <button type="button" data-id="${e.id}" onclick="${editHandler}" class="theme-btn px-2.5 py-1 text-[10px] font-black uppercase tracking-wider bg-amber-300 text-slate-900 cursor-pointer hover:bg-amber-400">
                         ${escapeHTML(t.editItemBtn)}
                     </button>
                 </div>
@@ -1296,7 +1348,8 @@ window.deleteExpenseFromEdit = deleteExpenseFromEdit; window.copySettlementSumma
 window.generateLedgerReport = generateLedgerReport; window.switchLanguage = switchLanguage;
 window.saveCardLayout = saveCardLayout; window.selectAllSplits = selectAllSplits; window.saveSettings = saveSettings;
 window.selectSettingsLang = selectSettingsLang; window.selectSettingsCurrency = selectSettingsCurrency; window.selectSettingsTheme = selectSettingsTheme;
-window.openSettlementModal = openSettlementModal; window.closeSettlementModal = closeSettlementModal; window.submitSettlementPayment = submitSettlementPayment;
+window.openSettlementModal = openSettlementModal; window.openEditSettlementModal = openEditSettlementModal;
+window.closeSettlementModal = closeSettlementModal; window.submitSettlementPayment = submitSettlementPayment;
 
 document.addEventListener('DOMContentLoaded', () => {
     initTaglineCarousel(); 
