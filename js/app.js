@@ -457,25 +457,28 @@ function initTaglineCarousel() {
     const renderSlide = () => {
         const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
         const slides = t.taglines || TRANSLATIONS['en'].taglines;
-        const totalSlides = slides.length + 1; // index 0 = logo, 1..N = taglines
-        const idx = taglineStep % totalSlides;
+        const totalSteps = slides.length * 2; // Her slogan öncesi 1 logo adımı
+        const step = taglineStep % totalSteps;
         taglineStep++;
+
+        const isLogoStep = step % 2 === 0;
+        const taglineItem = slides[Math.floor(step / 2)];
 
         spot.innerHTML = '';
         const wrapper = document.createElement('div');
         wrapper.className = 'w-full h-full flex flex-col items-center justify-center px-2';
 
-        if (idx === 0) {
-    wrapper.classList.add('motion-left');
-    wrapper.innerHTML = `
-        <img src="logo.png" alt="SPENSE" class="h-[21rem] sm:h-[24rem] w-auto max-w-none object-contain mx-auto" onerror="this.outerHTML='<span class=\\'theme-font-head text-2xl sm:text-3xl font-black tracking-tight\\'>SPENSE</span>'">
-    `;
-} else {
-            const item = slides[idx - 1];
-            const dirClass = `motion-${item.dir || 'left'}`;
+        if (isLogoStep) {
+            const dirClass = `motion-${taglineItem?.dir || 'left'}`;
             wrapper.classList.add(dirClass);
             wrapper.innerHTML = `
-                <p class="text-xs sm:text-sm font-extrabold leading-snug max-w-sm mx-auto">${escapeHTML(item.text)}</p>
+                <img src="logo.png" alt="SPENSE" class="h-[21rem] sm:h-[24rem] w-auto max-w-none object-contain mx-auto" onerror="this.outerHTML='<span class=\\'theme-font-head text-2xl sm:text-3xl font-black tracking-tight\\'>SPENSE</span>'">
+            `;
+        } else {
+            const dirClass = `motion-${taglineItem?.dir || 'left'}`;
+            wrapper.classList.add(dirClass);
+            wrapper.innerHTML = `
+                <p class="text-xs sm:text-sm font-extrabold leading-snug max-w-sm mx-auto">${escapeHTML(taglineItem?.text || '')}</p>
             `;
         }
 
