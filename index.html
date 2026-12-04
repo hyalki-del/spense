@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SPENSE - Group Expense Tracker</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css?v=2">
 </head>
 <body class="min-h-screen p-3 sm:p-8 antialiased">
     <div class="max-w-5xl mx-auto space-y-6">
@@ -28,7 +28,6 @@
                     <div id="viewModeIndicator" class="flex flex-col text-left sm:text-center flex-grow min-w-[200px]">
                         <span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70" data-i18n="activeLedgerLabel">Active ledger:</span>
                         <span id="activeLedgerName" class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block" data-i18n="awaitingAuth">AWAITING AUTHENTICATION...</span>
-                        <div id="syncStatusBanner" class="hidden mt-1.5 text-xs font-extrabold px-2.5 py-1 rounded-lg inline-block mx-auto"></div>
                     </div>
 
                     <!-- Header Action Buttons -->
@@ -38,13 +37,19 @@
                         <button id="btnDeleteLedger" type="button" onclick="window.deleteActiveLedger()" data-i18n="deleteBtn" class="hidden theme-btn text-xs bg-rose-500 hover:bg-rose-600 text-white px-3 py-1.5 font-bold cursor-pointer text-center">Delete</button>
                     </div>
                 </div>
+
+                <!-- Live Save / Error Status Banner -->
+                <div id="syncStatusBanner" role="status" aria-live="polite" class="hidden mt-3 w-full text-xs font-extrabold px-3 py-2 rounded-xl text-center"></div>
             </header>
 
             <!-- Participants Card -->
             <section class="theme-card p-6 flex flex-col justify-between space-y-4" data-card-id="participants">
                 <div class="card-drag-handle" draggable="true" title="Drag to reorder card">⠿</div>
                 <div class="pr-8">
-                    <h2 data-i18n="participantsTitle" class="text-xs font-black uppercase tracking-wider opacity-70">Participants</h2>
+                    <div class="flex items-center gap-2">
+                        <h2 data-i18n="participantsTitle" class="text-xs font-black uppercase tracking-wider opacity-70">Participants</h2>
+                        <span id="memberCountBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-slate-200 text-slate-800">0</span>
+                    </div>
                     <p data-i18n="participantsSub" class="text-xs font-medium opacity-70 mt-0.5">Add or remove people from this group.</p>
                 </div>
                 
@@ -122,6 +127,7 @@
                 <div class="flex justify-between items-center border-b border-current/10 pb-3 pr-8">
                     <div class="flex items-center gap-2">
                         <h2 data-i18n="historyTitle" class="text-xs font-black uppercase tracking-wider opacity-70">Ledger History</h2>
+                        <span id="expenseCountBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-slate-200 text-slate-800">0</span>
                     </div>
                     <button id="btnGenerateReport" type="button" onclick="window.generateLedgerReport()" data-i18n="generateReportBtn" class="theme-btn text-xs px-3 py-1.5 font-extrabold cursor-pointer">Generate Report</button>
                 </div>
@@ -262,6 +268,6 @@
     </div>
 
     <!-- Single Script Entrypoint -->
-    <script src="js/app.js"></script>
+    <script src="js/app.js?v=2"></script>
 </body>
 </html>
