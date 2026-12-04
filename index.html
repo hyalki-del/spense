@@ -5,153 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SPENSE — Group Expense Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Inter:wght@400;600;800&family=Fredoka:wght@500;600;700&display=swap');
-
-    :root, [data-theme="silk"] {
-      --bg-main: #f8fafc; --card-bg: #ffffff; --text-main: #0f172a; --border-color: #cbd5e1; --accent-btn: #38bdf8;
-      --font-head: 'Inter', sans-serif; --font-body: 'Inter', sans-serif; --card-radius: 1.5rem;
-      --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); --btn-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-    }
-    [data-theme="toon"] {
-      --bg-main: #f3f4f6; --card-bg: #ffffff; --text-main: #0f172a; --border-color: #0f172a; --accent-btn: #facc15;
-      --font-head: 'Fredoka', sans-serif; --font-body: 'Inter', sans-serif; --card-radius: 1.25rem;
-      --card-shadow: 4px 4px 0px #0f172a; --btn-shadow: 3px 3px 0px #0f172a;
-    }
-    [data-theme="neon"] {
-      --bg-main: #10151e; --card-bg: #171e2b; --text-main: #e2e8f0; --border-color: #2b3648; --accent-btn: #38bdf8;
-      --font-head: 'JetBrains Mono', monospace; --font-body: 'JetBrains Mono', monospace; --card-radius: 1rem;
-      --card-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.55); --btn-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-    }
-
-    body {
-      background-color: var(--bg-main);
-      color: var(--text-main);
-      font-family: var(--font-body);
-      transition: background-color 0.3s ease, color 0.3s ease;
-    }
-    .theme-font-head { font-family: var(--font-head); }
-    .theme-card {
-      background-color: var(--card-bg);
-      border: 2px solid var(--border-color);
-      border-radius: var(--card-radius);
-      box-shadow: var(--card-shadow);
-      position: relative;
-      min-width: 280px;
-      min-height: 140px;
-      overflow: hidden;
-      transition: transform 0.2s ease, opacity 0.2s ease;
-    }
-    [data-theme="toon"] .theme-card { border: 3px solid var(--border-color); }
-    .theme-header { border-bottom-width: 3px; }
-
-    /* HARDWARE-ACCELERATED 4-DIRECTIONAL SLIDING KEYFRAME ENGINE */
-    @keyframes animLeft {
-      0% { transform: translateX(-120%); opacity: 0; }
-      15%, 85% { transform: translateX(0); opacity: 1; }
-      100% { transform: translateX(120%); opacity: 0; }
-    }
-    @keyframes animRight {
-      0% { transform: translateX(120%); opacity: 0; }
-      15%, 85% { transform: translateX(0); opacity: 1; }
-      100% { transform: translateX(-120%); opacity: 0; }
-    }
-    @keyframes animTop {
-      0% { transform: translateY(-120%); opacity: 0; }
-      15%, 85% { transform: translateY(0); opacity: 1; }
-      100% { transform: translateY(120%); opacity: 0; }
-    }
-    @keyframes animBottom {
-      0% { transform: translateY(120%); opacity: 0; }
-      15%, 85% { transform: translateY(0); opacity: 1; }
-      100% { transform: translateY(-120%); opacity: 0; }
-    }
-
-    .motion-left   { animation: animLeft 3.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-    .motion-right  { animation: animRight 3.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-    .motion-top    { animation: animTop 3.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-    .motion-bottom { animation: animBottom 3.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-
-    .theme-input {
-      background-color: var(--card-bg);
-      border: 2px solid var(--border-color);
-      border-radius: 0.85rem;
-      color: var(--text-main);
-      outline: none;
-    }
-    .theme-input:focus {
-      border-color: var(--text-main);
-      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.1);
-    }
-    [data-theme="neon"] .theme-input { background-color: #121722; }
-    [data-theme="neon"] .theme-input:focus {
-      border-color: #67e8f9;
-      box-shadow: 0 0 0 2px rgba(103, 232, 249, 0.16);
-    }
-    [data-theme="toon"] .theme-input {
-      border: 3px solid var(--border-color);
-      box-shadow: 2px 2px 0px #0f172a;
-    }
-
-    .theme-btn {
-      border: 2px solid var(--border-color);
-      border-radius: 0.85rem;
-      font-weight: 800;
-      box-shadow: var(--btn-shadow);
-      transition: transform 0.1s ease, filter 0.2s ease, opacity 0.2s ease;
-    }
-    .theme-btn:hover:not(:disabled) { filter: brightness(1.05); }
-    .theme-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
-    .theme-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    [data-theme="neon"] .theme-btn { border-color: rgba(103, 232, 249, 0.28); }
-    [data-theme="toon"] .theme-btn {
-      border: 3px solid var(--border-color);
-      box-shadow: 3px 3px 0px #0f172a;
-    }
-
-    .card-drag-handle {
-      position: absolute; top: 12px; right: 12px; width: 28px; height: 28px; cursor: grab; z-index: 30;
-      background: rgba(0,0,0,0.06); border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      font-size: 14px; opacity: 0.6; transition: opacity 0.2s, background 0.2s; user-select: none;
-    }
-    .card-drag-handle:hover { opacity: 1; background: rgba(0,0,0,0.12); }
-    [data-theme="neon"] .card-drag-handle { background: rgba(255,255,255,0.08); color: #cbd5e1; }
-    [data-theme="neon"] .card-drag-handle:hover { background: rgba(255,255,255,0.15); }
-
-    .option-btn-selected {
-      border-color: #0f172a !important;
-      background-color: #fef3c7 !important;
-      box-shadow: 0 0 0 2px #0f172a !important;
-      transform: scale(1.02);
-    }
-    [data-theme="neon"] .option-btn-selected {
-      border-color: #6ee7b7 !important;
-      background-color: rgba(110, 231, 183, 0.16) !important;
-      color: #a7f3d0 !important;
-      box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.35) !important;
-    }
-
-    .status-saving { background-color: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
-    .status-success { background-color: #d1fae5; color: #065f46; border: 1px solid #10b981; }
-    .status-error { background-color: #ffe4e6; color: #9f1239; border: 1px solid #f43f5e; }
-    [data-theme="neon"] .status-saving { background-color: rgba(251, 191, 36, 0.14); color: #fde68a; border-color: rgba(251, 191, 36, 0.32); }
-    [data-theme="neon"] .status-success { background-color: rgba(52, 211, 153, 0.14); color: #a7f3d0; border-color: rgba(52, 211, 153, 0.32); }
-    [data-theme="neon"] .status-error { background-color: rgba(251, 113, 133, 0.14); color: #fecdd3; border-color: rgba(251, 113, 133, 0.34); }
-
-    .settlement-row {
-      cursor: pointer;
-      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
-    }
-    .settlement-row:hover {
-      background-color: #ecfdf5;
-      border-color: #34d399;
-      transform: translateY(-1px);
-    }
-    [data-theme="neon"] .settlement-row:hover {
-      background-color: rgba(16, 185, 129, 0.16);
-      border-color: rgba(110, 231, 183, 0.45);
-    }
-  </style>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body class="min-h-screen py-6 px-4 sm:px-6 lg:px-8">
   <div id="appContainer" class="max-w-5xl mx-auto space-y-6">
@@ -165,6 +19,11 @@
             type="button"
             onclick="window.goHome()"
             class="flex items-center gap-2.5 text-left cursor-pointer flex-shrink-0 group">
+            <img
+              src="logo.png"
+              alt="SPENSE"
+              class="h-10 w-auto object-contain hidden sm:block"
+              onerror="this.style.display='none'" />
             <span class="theme-font-head text-2xl sm:text-3xl font-black tracking-tight">SPENSE</span>
           </button>
           <div class="h-12 w-px bg-current/15 hidden sm:block"></div>
@@ -387,7 +246,14 @@
   <!-- WELCOME / AUTH MODAL -->
   <div id="welcomeModal" class="fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="theme-card w-full max-w-md p-6">
-      <div class="text-center mb-5">
+      <div class="text-center mb-5 overflow-hidden">
+        <div class="flex items-center justify-center mb-2">
+          <img
+            src="logo.png"
+            alt="SPENSE Logo"
+            class="h-14 w-auto object-contain mx-auto"
+            onerror="this.style.display='none'" />
+        </div>
         <h1 class="theme-font-head text-2xl font-black tracking-tight">SPENSE</h1>
         <p data-i18n="modalSub" class="text-xs opacity-75 mt-1">Create or open a confidential group ledger.</p>
       </div>
