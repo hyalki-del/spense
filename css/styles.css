@@ -18,9 +18,43 @@
 
 body { background-color: var(--bg-main); color: var(--text-main); font-family: var(--font-body); transition: background-color 0.3s ease, color 0.3s ease; }
 .theme-font-head { font-family: var(--font-head); }
-.theme-card { background-color: var(--card-bg); border: 2px solid var(--border-color); border-radius: var(--card-radius); box-shadow: var(--card-shadow); position: relative; min-width: 280px; min-height: 140px; overflow: hidden; transition: transform 0.2s ease, opacity 0.2s ease; }
+.theme-card { background-color: var(--card-bg); border: 2px solid var(--border-color); border-radius: var(--card-radius); box-shadow: var(--card-shadow); position: relative; min-width: 220px; min-height: 120px; overflow: hidden; transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease; }
 [data-theme="toon"] .theme-card { border: 3px solid var(--border-color); }
 .theme-header { border-bottom-width: 3px; }
+
+/* Fixed Top Header */
+.sticky-header {
+    position: sticky;
+    top: max(0.5rem, env(safe-area-inset-top));
+    z-index: 40;
+}
+
+/* 4 Square Theme-Aligned Navigation Buttons */
+.nav-square-tile {
+    aspect-ratio: 1 / 1;
+    min-height: 148px;
+    border: 2px solid var(--border-color);
+    box-shadow: var(--btn-shadow);
+}
+[data-theme="toon"] .nav-square-tile {
+    border: 3px solid var(--border-color);
+    box-shadow: 4px 4px 0px var(--border-color);
+}
+[data-theme="neon"] .nav-square-tile {
+    border-color: rgba(103, 232, 249, 0.34);
+    box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.65);
+}
+.nav-square-tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--text-main);
+}
+[data-theme="neon"] .nav-square-tile:hover {
+    border-color: #67e8f9;
+}
+.nav-square-tile:active {
+    transform: translateY(1px);
+    box-shadow: none;
+}
 
 /* HARDWARE-ACCELERATED 4-DIRECTIONAL SLIDING KEYFRAME ENGINE */
 @keyframes animLeft {
@@ -100,15 +134,6 @@ body { background-color: var(--bg-main); color: var(--text-main); font-family: v
     border-color: rgba(251, 113, 133, 0.38) !important;
 }
 
-.card-drag-handle {
-    position: absolute; top: 12px; right: 12px; width: 28px; height: 28px; cursor: grab; z-index: 30;
-    background: rgba(0,0,0,0.06); border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    font-size: 14px; opacity: 0.6; transition: opacity 0.2s, background 0.2s; user-select: none;
-}
-.card-drag-handle:hover { opacity: 1; background: rgba(0,0,0,0.12); }
-[data-theme="neon"] .card-drag-handle { background: rgba(255,255,255,0.08); color: #cbd5e1; }
-[data-theme="neon"] .card-drag-handle:hover { background: rgba(255,255,255,0.15); }
-
 .option-btn-selected {
     border-color: #0f172a !important;
     background-color: #fef3c7 !important;
@@ -156,5 +181,3 @@ body { background-color: var(--bg-main); color: var(--text-main); font-family: v
         color: #000000 !important;
     }
 }
-```[cite: 1]
-
