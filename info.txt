@@ -1,0 +1,28 @@
+SPENSE — Komple Proje Özeti
+Amacı
+SPENSE, gruplar halinde yapılan ortak harcamaları kaydetmek, eşit veya seçili kişiler arasında bölüştürmek, net borç/alacak transferlerini hesaplamak ve hesap kapatma (Settlement) ödemelerini yönetmek amacıyla geliştirilmiş bir grup harcama takip uygulamasıdır. Verilerin Google E-Tablolar (Google Sheets) üzerinde defter bazlı saklanması sayesinde farklı kişiler ve oturumlar arasında senkronize bir çalışma alanı sunar.
+Kullanıcılar İçin Özellikleri
+Defter Oluşturma ve PIN ile Erişim: Yeni grup defteri oluşturma, mevcut defter arşivlerinden seçim yapma, 4 haneli PIN doğrulama ve paylaşım bağlantısı (ledger parametresiyle) üzerinden hızlı erişim sağlar.
+Katılımcı Yönetimi: Gruba kişi ekleme/çıkarma, değişiklikleri kaydetme ve katılımcı sayısını anlık takip etme imkânı sunar.
+Harcama Kaydı, Düzenleme ve Silme: Tarih, kategori, açıklama, tutar, ödeyen ve paylaşan kişiler bilgileriyle harcama girişi yapılır; geçmiş listeden seçilen harcamalar güncellenebilir veya silinebilir.
+Borç / Alacak Matrisi ve Ödeme Yönetimi: Paylaşılan harcamalardan kimin kime ne kadar borçlu olduğu hesaplanır. Matristeki satıra tıklanarak ödeme kaydedilebilir; mevcut bir ödeme kaydı açıldığında güncellenebilir veya Ödemeyi Sil (#btnDeleteSettlement) butonuyla silinebilir. Ödeme kayıtları "Settlement" kategorisiyle normalize edilir.
+Rapor ve Özet Çıktıları: Borç özeti panoya kopyalanabilir; defter raporu ise tarayıcıda yeni bir sekmede Rapor    : YYYYMMDD-<defter-adı> başlığıyla oluşturulur.
+Çoklu Dil, Para Birimi ve Tema Desteği: Türkçe (tr), İngilizce (en) ve Almanca (de) arayüz dilleri; USD ($), EUR (€) ve TRY (₺) para birimleri; sürükle-bırak kart sıralaması ve Silk, Toon ile yumuşak koyu tonlu Neon (#10151e / #171e2b) temaları bulunur.
+Dosya Yapısı
+Plaintext
+spense/
+├── index.html          # Ana sayfa, karşılama/PIN modalı (#welcomeModal), ayarlar, paylaşım ve ödeme modalları (#settlementModal)
+├── css/
+│   └── styles.css      # Silk, Toon ve yumuşak koyu Neon tema değişkenleri, kart ve 4 yönlü kayma animasyonları
+├── js/
+│   └── app.js          # Uygulama durumu, çeviriler, borç/ödeme hesaplamaları, modal ve API istemcisi
+├── Code.gs             # Google Apps Script arka uç (defter oluşturma, okuma, ekleme, güncelleme, silme)
+├── config.json         # Google Apps Script Web App URL yapılandırması
+└── logo.png            # Karşılama ekranı ve üst menü logosu
+Teknik Kodlama Yapısı
+Ön Uç Arayüz (index.html & css/styles.css): Tailwind CSS utility sınıfları ile özel CSS değişkenleri (--bg-main, --card-bg, --text-main, --border-color, --accent-btn) bir arada kullanılır. Tema değişimi data-theme özniteliği üzerinden (silk, toon, neon) yönetilir. Karşılama ekranında logo ve 4 yönlü kayma animasyonları (motion-left, motion-right, motion-top, motion-bottom) #taglineSpot üzerinde çalışır.
+İstemci Mantığı (js/app.js):
+Durum ve Yapılandırma: config.json üzerinden API_URL okunur; aktif defter (currentTab), PIN (currentPin), dil, para birimi, tema, ledgerData ve pendingMembers durumları yönetilir.
+Borç ve Ödeme Hesabı: computeNetBalances() her katılımcının net bakiyesini (harcamalarda ödenen tutar artı, paylaşılan pay eksi; Settlement kayıtlarında ödeyen artı, alıcı eksi) hesaplar; computeSettlementTransfers() ise borçlu ve alacaklıları eşleştirerek en sade transfer listesini üretir.
+Normalizasyon ve Raporlama: normalizeCategoryValue() ve isSettlementItem() ödeme kayıtlarını standartlaştırır. generateLedgerReport() rapor metnini HTML <title> içinde Rapor    : YYYYMMDD-<defter-adı> biçimiyle Blob URL üzerinden yeni sekmede açar.
+Arka Uç ve Veri Katmanı (Code.gs & config.json): İstemci istekleri config.json içindeki Apps Script Web App adresine POST veya GET ile gönderilir. Defter verileri Google E-Tablolar'da saklanır; silme/güncelleme işlemlerinde katılımcı adları ve defter ayarları korunarak ilgili alanlar (F:L kapsamı dahil) temizlenir ve senkronizasyon durumu #syncStatusBanner ile kullanıcıya bildirilir.
