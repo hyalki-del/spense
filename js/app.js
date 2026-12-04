@@ -1837,7 +1837,7 @@ function renderAll() {
     updateTileBadges();
 }
 
-/* ---------- Summary Copy & A4 Printable Report Generation ---------- */
+/* ---------- Summary Copy & Courier New Plain-Text Report ---------- */
 window.copySettlementSummary = function () {
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     const lines = calculateSettlement();
@@ -1859,6 +1859,8 @@ window.generateLedgerReport = function () {
     const safeLedgerName = currentTab.toString().trim();
     const reportTabTitle = `${formatCompactDate(new Date())}-${safeLedgerName}`;
     const printLabel = t.printBtn || 'Yazdır';
+    const divider = '='.repeat(72);
+    const subDivider = '-'.repeat(72);
 
     const expensesOnly = ledgerData.expenses.filter(e => !isSettlementItem(e));
     const paymentsOnly = ledgerData.expenses.filter(e => isSettlementItem(e));
@@ -1870,68 +1872,57 @@ window.generateLedgerReport = function () {
     paymentsOnly.forEach(p => { totalSettled += (parseFloat(p.amount) || 0); });
 
     const settlement = calculateSettlement();
-    const settlementItemsHtml = settlement.length > 0
-        ? `<ul>${settlement.map(s => `<li>${escapeHTML(s)}</li>`).join('')}</ul>`
-        : `<p>${escapeHTML(t.allSettled)}</p>`;
+    const settlementLines = settlement.length > 0
+        ? settlement.map(s => `  * ${s}`)
+        : [`  ${t.allSettled}`];
 
-    const paymentsHtml = paymentsOnly.length > 0
-        ? `<table>
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>${escapeHTML(t.dateLabel)}</th>
-                    <th>${escapeHTML(t.payerLabel.replace(':', ''))}</th>
-                    <th>${escapeHTML(t.payToLabel)}</th>
-                    <th>${escapeHTML(t.amountLabel)}</th>
-                </tr>
-            </thead>
-            <tbody>
-                ${paymentsOnly.map((p, idx) => {
-                    const payer = findMemberCanonical(p.paidBy);
-                    const splitArr = Array.isArray(p.splitWith) ? p.splitWith : (p.splitBetween || []);
-                    const receiver = splitArr.length > 0 ? findMemberCanonical(splitArr[0]) : '';
-                    return `<tr>
-                        <td>${idx + 1}</td>
-                        <td>${escapeHTML(formatToISODate(p.date))}</td>
-                        <td>${escapeHTML(payer)}</td>
-                        <td>${escapeHTML(receiver)}</td>
-                        <td>${escapeHTML(sym)}${(parseFloat(p.amount) || 0).toFixed(2)}</td>
-                    </tr>`;
-                }).join('')}
-            </tbody>
-        </table>`
-        : `<p>${escapeHTML(t.noPaymentsRecorded)}</p>`;
+    const paymentLines = paymentsOnly.length > 0
+        ? paymentsOnly.map((p, idx) => {
+            const payer = findMemberCanonical(p.paidBy) || '-';
+            const splitArr = Array.isArray(p.splitWith) ? p.splitWith : (p.splitBetween || []);
+            const receiver = splitArr.length > 0 ? findMemberCanonical(splitArr[0]) : '-';
+            const amtStr = `${sym}${(parseFloat(p.amount) || 0).toFixed(2)}`;
+            return `  ${String(idx + 1).padStart(2, ' ')}. [${formatToISODate(p.date)}] ${payer} -> ${receiver} : ${amtStr}`;
+        })
+        : [`  ${t.noPaymentsRecorded}`];
 
-    const historyHtml = expensesOnly.length > 0
-        ? `<table>
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>${escapeHTML(t.dateLabel)}</th>
-                    <th>${escapeHTML(t.categoryLabel)}</th>
-                    <th>${escapeHTML(t.descLabel)}</th>
-                    <th>${escapeHTML(t.reportPaidBy)}</th>
-                    <th>${escapeHTML(t.reportSplitWith)}</th>
-                    <th>${escapeHTML(t.amountLabel)}</th>
-                </tr>
-            </thead>
-            <tbody>
-                ${expensesOnly.map((e, idx) => {
-                    const splitArr = Array.isArray(e.splitWith) ? e.splitWith : (e.splitBetween || []);
-                    const splitStr = splitArr.map(s => findMemberCanonical(s)).join(', ');
-                    return `<tr>
-                        <td>${idx + 1}</td>
-                        <td>${escapeHTML(formatToISODate(e.date))}</td>
-                        <td>${escapeHTML(getLocalizedCategory(e.category))}</td>
-                        <td>${escapeHTML(e.desc || '')}</td>
-                        <td>${escapeHTML(findMemberCanonical(e.paidBy))}</td>
-                        <td>${escapeHTML(splitStr)}</td>
-                        <td>${escapeHTML(sym)}${(parseFloat(e.amount) || 0).toFixed(2)}</td>
-                    </tr>`;
-                }).join('')}
-            </tbody>
-        </table>`
-        : `<p>${escapeHTML(t.noExpenses)}</p>`;
+    const historyLines = expensesOnly.length > 0
+        ? expensesOnly.map((e, idx) => {
+            const splitArr = Array.isArray(e.splitWith) ? e.splitWith : (e.splitBetween || []);
+            const splitStr = splitArr.map(s => findMemberCanonical(s)).join(', ') || '-';
+            const payer = findMemberCanonical(e.paidBy) || '-';
+            const cat = getLocalizedCategory(e.category);
+            const amtStr = `${sym}${(parseFloat(e.amount) || 0).toFixed(2)}`;
+            return [
+                `  ${String(idx + 1).padStart(2, ' ')}. [${formatToISODate(e.date)}] ${amtStr} | ${cat} | ${e.desc || '-'}`,
+                `      ${t.reportPaidBy}: ${payer} | ${t.reportSplitWith}: ${splitStr}`
+            ].join('\n');
+        })
+        : [`  ${t.noExpenses}`];
+
+    const plainTextReport = [
+        divider,
+        t.reportTitle,
+        divider,
+        `${t.reportNameLabel}: ${safeLedgerName}`,
+        `${t.reportGeneratedOn}: ${new Date().toLocaleString()}`,
+        `${t.reportParticipants}: ${ledgerData.members.join(', ') || '-'}`,
+        `${t.reportTotalSpend}: ${sym}${totalSpent.toFixed(2)}`,
+        `${t.reportTotalSettled}: ${sym}${totalSettled.toFixed(2)}`,
+        '',
+        t.reportSettlementMatrix,
+        subDivider,
+        ...settlementLines,
+        '',
+        t.reportPaymentsTitle,
+        subDivider,
+        ...paymentLines,
+        '',
+        t.reportHistoryTitle,
+        subDivider,
+        ...historyLines,
+        divider
+    ].join('\n');
 
     const htmlDoc = `<!DOCTYPE html>
 <html lang="${escapeHTML(currentLang)}">
@@ -1946,18 +1937,14 @@ window.generateLedgerReport = function () {
     }
     * {
       box-sizing: border-box;
-      color: #000000 !important;
-      background-color: transparent !important;
-      box-shadow: none !important;
-      text-shadow: none !important;
     }
     html, body {
       margin: 0;
       padding: 0;
-      background: #ffffff !important;
-      color: #000000 !important;
-      font-family: Arial, Helvetica, sans-serif;
-      font-size: 11pt;
+      background: #ffffff;
+      color: #000000;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 10.5pt;
       line-height: 1.45;
     }
     .print-bar {
@@ -1967,78 +1954,38 @@ window.generateLedgerReport = function () {
       display: flex;
       justify-content: flex-end;
       padding: 10px 16px;
-      background: #ffffff !important;
+      background: #ffffff;
       border-bottom: 1px solid #000000;
     }
     .print-btn {
-      background: #ffffff !important;
-      color: #000000 !important;
-      border: 1.5px solid #000000 !important;
+      background: #ffffff;
+      color: #000000;
+      border: 1.5px solid #000000;
       padding: 6px 16px;
-      font-size: 11pt;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 10.5pt;
       font-weight: 700;
       cursor: pointer;
-      border-radius: 4px;
     }
     .print-btn:hover {
-      background: #f0f0f0 !important;
+      background: #f0f0f0;
     }
-    .a4-container {
-      width: 100%;
-      max-width: 210mm;
-      margin: 0 auto;
+    .plain-report {
+      margin: 0;
       padding: 16px 20px 32px;
-      background: #ffffff !important;
-      color: #000000 !important;
-    }
-    h1 {
-      margin: 0 0 12px;
-      font-size: 16pt;
-      border-bottom: 2px solid #000000;
-      padding-bottom: 6px;
-    }
-    h2 {
-      margin: 18px 0 8px;
-      font-size: 12pt;
-      border-bottom: 1px solid #000000;
-      padding-bottom: 4px;
-    }
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px 16px;
-      margin-bottom: 12px;
+      font-family: 'Courier New', Courier, monospace;
       font-size: 10.5pt;
-    }
-    ul {
-      margin: 6px 0;
-      padding-left: 20px;
-    }
-    li {
-      margin-bottom: 4px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 6px;
-      font-size: 10pt;
-    }
-    th, td {
-      border: 1px solid #000000;
-      padding: 5px 7px;
-      text-align: left;
-      vertical-align: top;
-    }
-    th {
-      font-weight: 700;
+      line-height: 1.45;
+      color: #000000;
+      background: #ffffff;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
     @media print {
       .no-print {
         display: none !important;
       }
-      .a4-container {
-        max-width: none;
-        width: 100%;
+      .plain-report {
         padding: 0;
       }
     }
@@ -2048,25 +1995,7 @@ window.generateLedgerReport = function () {
   <div class="print-bar no-print">
     <button type="button" class="print-btn" onclick="window.print()">${escapeHTML(printLabel)}</button>
   </div>
-  <main class="a4-container">
-    <h1>${escapeHTML(t.reportTitle)}</h1>
-    <div class="meta-grid">
-      <div><strong>${escapeHTML(t.reportNameLabel)}:</strong> ${escapeHTML(safeLedgerName)}</div>
-      <div><strong>${escapeHTML(t.reportGeneratedOn)}:</strong> ${escapeHTML(new Date().toLocaleString())}</div>
-      <div><strong>${escapeHTML(t.reportParticipants)}:</strong> ${escapeHTML(ledgerData.members.join(', ') || '-')}</div>
-      <div><strong>${escapeHTML(t.reportTotalSpend)}:</strong> ${escapeHTML(sym)}${totalSpent.toFixed(2)}</div>
-      <div><strong>${escapeHTML(t.reportTotalSettled)}:</strong> ${escapeHTML(sym)}${totalSettled.toFixed(2)}</div>
-    </div>
-
-    <h2>${escapeHTML(t.reportSettlementMatrix)}</h2>
-    ${settlementItemsHtml}
-
-    <h2>${escapeHTML(t.reportPaymentsTitle)}</h2>
-    ${paymentsHtml}
-
-    <h2>${escapeHTML(t.reportHistoryTitle)}</h2>
-    ${historyHtml}
-  </main>
+  <pre class="plain-report">${escapeHTML(plainTextReport)}</pre>
 </body>
 </html>`;
 
