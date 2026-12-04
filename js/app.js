@@ -19,6 +19,9 @@ let ledgerData = { members: [], expenses: [] };
 let unsavedMembers = [];
 let editingExpenseId = null;
 
+// Settlement Payment Modal State
+let activeSettlementPayment = null;
+
 // Settings Staging State Variables
 let stagedLang = 'en';
 let stagedCurrency = 'USD';
@@ -49,11 +52,15 @@ const TRANSLATIONS = {
         allSettled: "All balances are currently settled!", owesText: "owes", paidByText: "Paid by", splitText: "Split:", editItemBtn: "Edit",
         noParticipantsOption: "No participants", addParticipantsFirst: "Add participants first.",
         reportTitle: "SPENSE LEDGER REPORT", reportNameLabel: "Ledger Name", reportGeneratedOn: "Generated On",
-        reportParticipants: "Participants", reportTotalSpend: "Total Spend", reportSettlementMatrix: "SETTLEMENT MATRIX",
+        reportParticipants: "Participants", reportTotalSpend: "Total Spend", reportTotalSettled: "Total Settled",
+        reportSettlementMatrix: "SETTLEMENT MATRIX", reportPaymentsTitle: "SETTLEMENT PAYMENTS",
         reportHistoryTitle: "ITEMIZED TRANSACTION HISTORY", reportPaidBy: "Paid By", reportSplitWith: "Split With",
         savingText: "Saving...", successText: "Saved to Google Sheets.", errorPrefix: "ERROR:",
         saveFailedMsg: "Failed to save to Google Sheets. Please check your connection and try again.",
-        categories: { "Food & Drink": "Food & Drink", "Transport": "Transport", "Accommodation": "Accommodation", "Shopping": "Shopping", "Entertainment": "Entertainment", "Other": "Other" },
+        settlementModalTitle: "Record Payment", payerLabel: "Payer:", payToLabel: "To", savePaymentBtn: "Save Payment",
+        recordPaymentAction: "Record Payment", paymentDescPrefix: "Payment to", noPaymentsRecorded: "No settlement payments recorded yet.",
+        invalidAmountMsg: "Please enter a valid payment amount greater than zero.",
+        categories: { "Food & Drink": "Food & Drink", "Transport": "Transport", "Accommodation": "Accommodation", "Shopping": "Shopping", "Entertainment": "Entertainment", "Settlement": "Settlement", "Other": "Other" },
         taglines: [
             `<strong class="block font-black text-slate-900 text-base sm:text-lg leading-tight">Spend simply.</strong><span class="block text-slate-600 text-xs font-medium mt-1">Enjoy the moment. Leave tracking to SPENSE.</span>`,
             `<strong class="block font-black text-slate-900 text-base sm:text-lg leading-tight">Just add what you spent.</strong><span class="block text-slate-600 text-xs font-medium mt-1">Who paid? Who shares? SPENSE does the math.</span>`,
@@ -81,11 +88,15 @@ const TRANSLATIONS = {
         allSettled: "Tüm hesaplar kapatıldı!", owesText: "borçlu:", paidByText: "Ödeyen:", splitText: "Paylaşanlar:", editItemBtn: "Düzenle",
         noParticipantsOption: "Katılımcı yok", addParticipantsFirst: "Önce katılımcı ekleyin.",
         reportTitle: "SPENSE DEFTER RAPORU", reportNameLabel: "Defter Adı", reportGeneratedOn: "Oluşturulma Tarihi",
-        reportParticipants: "Katılımcılar", reportTotalSpend: "Toplam Harcama", reportSettlementMatrix: "ÖDEME MATRİSİ",
+        reportParticipants: "Katılımcılar", reportTotalSpend: "Toplam Harcama", reportTotalSettled: "Toplam Ödenen Borç",
+        reportSettlementMatrix: "ÖDEME MATRİSİ", reportPaymentsTitle: "YAPILAN BORÇ ÖDEMELERİ",
         reportHistoryTitle: "DETAYLI İŞLEM GEÇMİŞİ", reportPaidBy: "Ödeyen", reportSplitWith: "Paylaşanlar",
         savingText: "Kaydediliyor...", successText: "Başarılı: Google Sheets'e kaydedildi.", errorPrefix: "HATA:",
         saveFailedMsg: "Google Sheets'e kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
-        categories: { "Food & Drink": "Yiyecek & İçecek", "Transport": "Ulaşım", "Accommodation": "Konaklama", "Shopping": "Alışveriş", "Entertainment": "Eğlence", "Other": "Diğer" },
+        settlementModalTitle: "Ödeme Kaydet", payerLabel: "Ödeyen:", payToLabel: "Kime", savePaymentBtn: "Ödemeyi Kaydet",
+        recordPaymentAction: "Ödeme Gir", paymentDescPrefix: "Ödeme:", noPaymentsRecorded: "Henüz borç ödemesi kaydedilmedi.",
+        invalidAmountMsg: "Lütfen sıfırdan büyük geçerli bir tutar girin.",
+        categories: { "Food & Drink": "Yiyecek & İçecek", "Transport": "Ulaşım", "Accommodation": "Konaklama", "Shopping": "Alışveriş", "Entertainment": "Eğlence", "Settlement": "Ödeme", "Other": "Diğer" },
         taglines: [
             `<strong class="block font-black text-slate-900 text-base sm:text-lg leading-tight">Kolayca harca.</strong><span class="block text-slate-600 text-xs font-medium mt-1">Anın tadını çıkar. Takibi SPENSE'e bırak.</span>`,
             `<strong class="block font-black text-slate-900 text-base sm:text-lg leading-tight">Sadece harcamanı ekle.</strong><span class="block text-slate-600 text-xs font-medium mt-1">Kim ödedi? Kimler paylaşıyor? SPENSE yapar.</span>`,
@@ -113,11 +124,15 @@ const TRANSLATIONS = {
         allSettled: "Alle Salden sind ausgeglichen!", owesText: "schuldet", paidByText: "Bezahlt von", splitText: "Aufgeteilt mit:", editItemBtn: "Bearbeiten",
         noParticipantsOption: "Keine Teilnehmer", addParticipantsFirst: "Zuerst Teilnehmer hinzufügen.",
         reportTitle: "SPENSE BERICHT", reportNameLabel: "Name des Buches", reportGeneratedOn: "Erstellt am",
-        reportParticipants: "Teilnehmer", reportTotalSpend: "Gesamtausgaben", reportSettlementMatrix: "ABRECHNUNGSMATRIX",
+        reportParticipants: "Teilnehmer", reportTotalSpend: "Gesamtausgaben", reportTotalSettled: "Beglichene Zahlungen",
+        reportSettlementMatrix: "ABRECHNUNGSMATRIX", reportPaymentsTitle: "AUSGLEICHSZAHLUNGEN",
         reportHistoryTitle: "TRANSAKTIONSVERLAUF", reportPaidBy: "Bezahlt von", reportSplitWith: "Aufgeteilt mit",
         savingText: "Wird gespeichert...", successText: "Erfolgreich in Google Sheets gespeichert.", errorPrefix: "FEHLER:",
         saveFailedMsg: "Speichern in Google Sheets fehlgeschlagen. Bitte Verbindung prüfen.",
-        categories: { "Food & Drink": "Essen & Trinken", "Transport": "Transport", "Accommodation": "Unterkunft", "Shopping": "Einkaufen", "Entertainment": "Unterhaltung", "Other": "Sonstiges" },
+        settlementModalTitle: "Zahlung Erfassen", payerLabel: "Zahler:", payToLabel: "An", savePaymentBtn: "Zahlung Speichern",
+        recordPaymentAction: "Zahlung Erfassen", paymentDescPrefix: "Zahlung an", noPaymentsRecorded: "Noch keine Ausgleichszahlungen erfasst.",
+        invalidAmountMsg: "Bitte geben Sie einen gültigen Betrag größer als null ein.",
+        categories: { "Food & Drink": "Essen & Trinken", "Transport": "Transport", "Accommodation": "Unterkunft", "Shopping": "Einkaufen", "Entertainment": "Unterhaltung", "Settlement": "Ausgleich", "Other": "Sonstiges" },
         taglines: [
             `<strong class="block font-black text-slate-900 text-base sm:text-lg leading-tight">Einfach ausgeben.</strong><span class="block text-slate-600 text-xs font-medium mt-1">Genieße den Moment. Überlasse das SPENSE.</span>`,
             `<strong class="block font-black text-slate-900 text-base sm:text-lg leading-tight">Einfach eintragen.</strong><span class="block text-slate-600 text-xs font-medium mt-1">Wer hat bezahlt? SPENSE macht die Rechnung.</span>`,
@@ -125,6 +140,10 @@ const TRANSLATIONS = {
         ]
     }
 };
+
+function isSettlementItem(item) {
+    return (item && item.category === 'Settlement');
+}
 
 function setSyncStatus(type, message) {
     const banner = document.getElementById('syncStatusBanner');
@@ -197,6 +216,90 @@ function findMemberCanonical(targetName) {
 function getLocalizedCategory(catKey) {
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     return (t.categories && t.categories[catKey]) ? t.categories[catKey] : catKey;
+}
+
+// --- SETTLEMENT PAYMENT MODAL ENGINE ---
+function openSettlementModal(debtor, creditor, amount) {
+    if (!currentTab) return;
+    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
+    const canonicalDebtor = findMemberCanonical(debtor);
+    const canonicalCreditor = findMemberCanonical(creditor);
+    const numAmount = Math.max(0.01, parseFloat(amount) || 0);
+
+    activeSettlementPayment = {
+        from: canonicalDebtor,
+        to: canonicalCreditor,
+        suggestedAmount: numAmount
+    };
+
+    const titleEl = document.getElementById('settlementModalTitle');
+    const payerEl = document.getElementById('settlementPayerDisplay');
+    const dateEl = document.getElementById('settlementDate');
+    const toEl = document.getElementById('settlementToInput');
+    const amtEl = document.getElementById('settlementAmountInput');
+    const symEl = document.getElementById('settlementCurrencySymbol');
+
+    if (titleEl) titleEl.innerText = t.settlementModalTitle;
+    if (payerEl) payerEl.innerText = canonicalDebtor;
+    if (dateEl) dateEl.value = formatToISODate(new Date());
+    if (toEl) toEl.value = canonicalCreditor;
+    if (amtEl) amtEl.value = numAmount.toFixed(2);
+    if (symEl) symEl.innerText = getCurrencySymbol();
+
+    document.getElementById('settlementModal')?.classList.remove('hidden');
+    amtEl?.focus();
+}
+
+function closeSettlementModal() {
+    activeSettlementPayment = null;
+    document.getElementById('settlementModal')?.classList.add('hidden');
+}
+
+async function submitSettlementPayment() {
+    if (!activeSettlementPayment || !currentTab) return;
+    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
+
+    const date = formatToISODate(document.getElementById('settlementDate')?.value);
+    const toMember = findMemberCanonical(document.getElementById('settlementToInput')?.value || activeSettlementPayment.to);
+    const fromMember = findMemberCanonical(activeSettlementPayment.from);
+    const amount = parseFloat(document.getElementById('settlementAmountInput')?.value);
+
+    if (!date || !fromMember || !toMember || isNaN(amount) || amount <= 0) {
+        alert(t.invalidAmountMsg);
+        return;
+    }
+
+    const id = Date.now().toString();
+    const desc = `${t.paymentDescPrefix} ${toMember}`;
+    const paymentRecord = {
+        id,
+        date,
+        category: "Settlement",
+        desc,
+        amount,
+        paidBy: fromMember,
+        splitWith: [toMember]
+    };
+
+    ledgerData.expenses.push(paymentRecord);
+    closeSettlementModal();
+    render();
+
+    setBusyState(['btnRecordExpense', 'btnConfirmSettlement'], true);
+    setSyncStatus('saving', t.savingText);
+
+    const res = await callBackend('addExpense', paymentRecord);
+
+    setBusyState(['btnRecordExpense', 'btnConfirmSettlement'], false);
+
+    if (res && res.status === "success") {
+        setSyncStatus('success', t.successText);
+    } else {
+        ledgerData.expenses = ledgerData.expenses.filter(e => e.id.toString() !== id);
+        render();
+        setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+        alert(`${t.errorPrefix} ${t.saveFailedMsg}`);
+    }
 }
 
 // --- SETTINGS SELECTION ENGINE ---
@@ -540,6 +643,7 @@ function copyShareLink() { const input = document.getElementById('shareLinkInput
 
 function goHome() {
     currentTab = null; currentPin = null; ledgerData = { members: [], expenses: [] }; unsavedMembers = []; editingExpenseId = null;
+    closeSettlementModal();
     setSyncStatus(null, '');
     document.getElementById('welcomeModal')?.classList.remove('hidden'); render(); initTaglineCarousel();
 }
@@ -782,7 +886,7 @@ async function addExpense() {
     }
 }
 
-function calculateSettlement() {
+function getSettlementTransactions() {
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     const balances = {}, lowerMap = {};
     ledgerData.members.forEach(m => { balances[m.toLowerCase()] = 0; lowerMap[m.toLowerCase()] = findMemberCanonical(m); });
@@ -809,12 +913,23 @@ function calculateSettlement() {
     let i = 0, j = 0;
     while (i < debtors.length && j < creditors.length) {
         const minAmt = Math.min(debtors[i].amount, creditors[j].amount);
-        transactions.push(`${debtors[i].member} ${t.owesText || 'owes'} ${creditors[j].member} ${getCurrencySymbol()}${minAmt.toFixed(2)}`);
+        const fromMember = debtors[i].member;
+        const toMember = creditors[j].member;
+        transactions.push({
+            from: fromMember,
+            to: toMember,
+            amount: minAmt,
+            text: `${fromMember} ${t.owesText || 'owes'} ${toMember} ${getCurrencySymbol()}${minAmt.toFixed(2)}`
+        });
         debtors[i].amount -= minAmt; creditors[j].amount -= minAmt;
         if (debtors[i].amount < 0.01) i++;
         if (creditors[j].amount < 0.01) j++;
     }
     return transactions;
+}
+
+function calculateSettlement() {
+    return getSettlementTransactions().map(tx => tx.text);
 }
 
 function copySettlementSummary() {
@@ -828,17 +943,25 @@ function generateLedgerReport() {
     if (!currentTab) return;
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     const sym = getCurrencySymbol();
+
+    const expensesOnly = ledgerData.expenses.filter(e => !isSettlementItem(e));
+    const paymentsOnly = ledgerData.expenses.filter(e => isSettlementItem(e));
+
     let totalSpent = 0;
-    ledgerData.expenses.forEach(e => totalSpent += (parseFloat(e.amount) || 0));
+    expensesOnly.forEach(e => totalSpent += (parseFloat(e.amount) || 0));
+
+    let totalSettled = 0;
+    paymentsOnly.forEach(p => totalSettled += (parseFloat(p.amount) || 0));
 
     const settlement = calculateSettlement();
     let report = `====================================================\n`;
     report += `               ${t.reportTitle || 'SPENSE LEDGER REPORT'}                 \n`;
     report += `====================================================\n`;
-    report += `${t.reportNameLabel || 'Ledger Name'}  : ${currentTab}\n`;
-    report += `${t.reportGeneratedOn || 'Generated On'} : ${new Date().toLocaleString()}\n`;
-    report += `${t.reportParticipants || 'Participants'} : ${ledgerData.members.join(', ') || 'None'}\n`;
-    report += `${t.reportTotalSpend || 'Total Spend'}  : ${sym}${totalSpent.toFixed(2)}\n`;
+    report += `${t.reportNameLabel || 'Ledger Name'}     : ${currentTab}\n`;
+    report += `${t.reportGeneratedOn || 'Generated On'}     : ${new Date().toLocaleString()}\n`;
+    report += `${t.reportParticipants || 'Participants'}     : ${ledgerData.members.join(', ') || 'None'}\n`;
+    report += `${t.reportTotalSpend || 'Total Spend'}      : ${sym}${totalSpent.toFixed(2)}\n`;
+    report += `${t.reportTotalSettled || 'Total Settled'}    : ${sym}${totalSettled.toFixed(2)}\n`;
     report += `====================================================\n\n`;
 
     report += `--- ${t.reportSettlementMatrix || 'SETTLEMENT MATRIX'} ---\n`;
@@ -846,9 +969,20 @@ function generateLedgerReport() {
     else report += `${t.allSettled || 'All balances are currently settled!'}\n`;
     report += `\n----------------------------------------------------\n\n`;
 
+    report += `--- ${t.reportPaymentsTitle || 'SETTLEMENT PAYMENTS'} ---\n`;
+    if (paymentsOnly.length > 0) {
+        paymentsOnly.forEach((p, idx) => {
+            const payer = findMemberCanonical(p.paidBy);
+            const splitArr = Array.isArray(p.splitWith) ? p.splitWith : (p.splitBetween || []);
+            const receiver = splitArr.length > 0 ? findMemberCanonical(splitArr[0]) : '';
+            report += `${idx + 1}. [${formatToISODate(p.date)}] ${payer} -> ${receiver}: ${sym}${parseFloat(p.amount).toFixed(2)}\n`;
+        });
+    } else report += `${t.noPaymentsRecorded || 'No settlement payments recorded yet.'}\n`;
+    report += `\n----------------------------------------------------\n\n`;
+
     report += `--- ${t.reportHistoryTitle || 'ITEMIZED TRANSACTION HISTORY'} ---\n`;
-    if (ledgerData.expenses.length > 0) {
-        ledgerData.expenses.forEach((e, idx) => {
+    if (expensesOnly.length > 0) {
+        expensesOnly.forEach((e, idx) => {
             const splitArr = Array.isArray(e.splitWith) ? e.splitWith : (e.splitBetween || []);
             const splitStr = splitArr.map(s => findMemberCanonical(s)).join(', ');
             report += `${idx + 1}. [${formatToISODate(e.date)}] ${e.desc} (${getLocalizedCategory(e.category)})\n`;
@@ -1025,9 +1159,19 @@ function renderSettlement() {
         return;
     }
 
-    const txs = calculateSettlement();
+    const txs = getSettlementTransactions();
     container.innerHTML = txs.length > 0 
-        ? txs.map(tStr => `<div class="p-2 bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-xl font-bold">${escapeHTML(tStr)}</div>`).join('')
+        ? txs.map(tx => `
+            <div onclick="window.openSettlementModal(this.getAttribute('data-from'), this.getAttribute('data-to'), this.getAttribute('data-amount'))"
+                 data-from="${escapeHTML(tx.from)}"
+                 data-to="${escapeHTML(tx.to)}"
+                 data-amount="${tx.amount.toFixed(2)}"
+                 class="settlement-row p-2.5 bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-xl font-bold flex items-center justify-between gap-2"
+                 title="${escapeHTML(t.recordPaymentAction)}">
+                <span>${escapeHTML(tx.text)}</span>
+                <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-lg bg-emerald-200 text-emerald-950 flex-shrink-0">${escapeHTML(t.recordPaymentAction)}</span>
+            </div>
+        `).join('')
         : `<p class="font-bold text-center py-2 text-emerald-600">${t.allSettled || 'All balances are currently settled!'}</p>`;
 }
 
@@ -1047,6 +1191,7 @@ window.deleteExpenseFromEdit = deleteExpenseFromEdit; window.copySettlementSumma
 window.generateLedgerReport = generateLedgerReport; window.switchLanguage = switchLanguage;
 window.saveCardLayout = saveCardLayout; window.selectAllSplits = selectAllSplits; window.saveSettings = saveSettings;
 window.selectSettingsLang = selectSettingsLang; window.selectSettingsCurrency = selectSettingsCurrency; window.selectSettingsTheme = selectSettingsTheme;
+window.openSettlementModal = openSettlementModal; window.closeSettlementModal = closeSettlementModal; window.submitSettlementPayment = submitSettlementPayment;
 
 document.addEventListener('DOMContentLoaded', () => {
     initTaglineCarousel(); 
