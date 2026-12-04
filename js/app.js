@@ -358,16 +358,18 @@ let pendingTheme = currentTheme;
 let ledgerData = {
     members: [],
     expenses: [],
-    settings: {}
+    settings: {
+        cardOrder: [...DEFAULT_CARD_ORDER]
+    }
 };
 
 let pendingMembers = [];
 let hasUnsavedMembers = false;
 
-let editingExpenseIndex = null; // index inside ledgerData.expenses
+let editingExpenseIndex = null;
 
 let settlementModalState = {
-    mode: 'create', // 'create' | 'edit'
+    mode: 'create',
     payer: '',
     receiver: '',
     amount: 0,
@@ -419,9 +421,10 @@ async function loadConfig() {
             if (cfg.apiUrl) API_URL = cfg.apiUrl.trim();
             else if (cfg.scriptUrl) API_URL = cfg.scriptUrl.trim();
             else if (cfg.webAppUrl) API_URL = cfg.webAppUrl.trim();
+            else if (cfg.sheetUrl) API_URL = cfg.sheetUrl.trim();
         }
     } catch (_) {
-        // Fallback to empty API_URL; mock/local state will still work gracefully
+        // Fallback to empty API_URL; local state will still work gracefully
     }
     if (!API_URL && window.SPENSE_API_URL) {
         API_URL = window.SPENSE_API_URL;
@@ -434,9 +437,14 @@ async function apiRequest(payload = {}, method = 'POST') {
     }
 
     if (method === 'GET') {
-        const qs = new URLSearchParams(payload).toString();
+        const cleanParams = {};
+        Object.entries(payload).forEach(([k, v]) => {
+            if (v !== undefined && v !== null) cleanParams[k] = v;
+        });
+        const qs = new URLSearchParams(cleanParams).toString();
         const separator = API_URL.includes('?') ? '&' : '?';
-        const res = await fetch(`${API_URL}${separator}${qs}`);
+        const url = qs ? `${API_URL}${separator}${qs}` : API_URL;
+        const res = await fetch(url);
         return await res.json();
     }
 
@@ -448,6 +456,10 @@ async function apiRequest(payload = {}, method = 'POST') {
     return await res.json();
 }
 
+function generateEntryId() {
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 /* ---------- Welcome Carousel & 4-Directional Animation ---------- */
 function initTaglineCarousel() {
     const spot = document.getElementById('taglineSpot');
@@ -457,7 +469,7 @@ function initTaglineCarousel() {
     const renderSlide = () => {
         const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
         const slides = t.taglines || TRANSLATIONS['en'].taglines;
-        const totalSteps = slides.length * 2; // Her slogan öncesi 1 logo adımı
+        const totalSteps = slides.length * 2;
         const step = taglineStep % totalSteps;
         taglineStep++;
 
@@ -641,7 +653,9 @@ async function loadArchiveList() {
 
     try {
         const res = await apiRequest({ action: 'listLedgers' }, 'GET');
-        const list = Array.isArray(res?.ledgers) ? res.ledgers : (Array.isArray(res?.data) ? res.data : []);
+        const list = Array.isArray(res?.archives)
+            ? res.archives
+            : (Array.isArray(res?.ledgers) ? res.ledgers : (Array.isArray(res?.data) ? res.data : []));
         const currentVal = selectEl.value;
         selectEl.innerHTML = '';
         if (list.length === 0) {
@@ -691,7 +705,8 @@ window.createNewLedger = async function () {
         settings: {
             lang: currentLang,
             currency: currentCurrency,
-            theme: currentTheme
+            theme: currentTheme,
+            cardOrder: [...DEFAULT_CARD_ORDER]
         }
     };
     pendingMembers = [];
@@ -703,13 +718,21 @@ window.createNewLedger = async function () {
         if (API_URL) {
             const resp = await apiRequest({
                 action: 'createLedger',
-                ledger: ledgerName,
+                name: ledgerName,
+                tab: ledgerName,
                 pin: pin,
-                settings: ledgerData.settings
+                theme: currentTheme,
+                currency: currentCurrency,
+                language: currentLang,
+                cardOrder: ledgerData.settings.cardOrder
             });
             if (resp && resp.status === 'error') {
                 setSyncStatus('error', resp.message || t.errorStatus);
+                alert(resp.message || t.errorStatus);
                 return;
+            }
+            if (resp?.createdTab) {
+                currentTab = resp.createdTab;
             }
         }
         completeAuthentication();
@@ -745,10 +768,9 @@ window.recallLedger = async function () {
     try {
         if (API_URL) {
             const resp = await apiRequest({
-                action: 'getLedger',
-                ledger: ledgerName,
+                tab: ledgerName,
                 pin: pin
-            });
+            }, 'GET');
             if (resp && resp.status === 'error') {
                 setSyncStatus('error', resp.message || t.errorStatus);
                 alert(resp.message || t.invalidPin);
@@ -757,7 +779,15 @@ window.recallLedger = async function () {
             const payload = resp?.data || resp || {};
             ledgerData.members = Array.isArray(payload.members) ? payload.members.filter(Boolean) : [];
             ledgerData.expenses = Array.isArray(payload.expenses) ? normalizeExpensesList(payload.expenses) : [];
-            ledgerData.settings = payload.settings || {};
+            ledgerData.settings = {
+                ...(payload.settings || {}),
+                lang: payload.language || payload.settings?.lang || currentLang,
+                currency: payload.currency || payload.settings?.currency || currentCurrency,
+                theme: payload.theme || payload.settings?.theme || currentTheme,
+                cardOrder: Array.isArray(payload.cardOrder)
+                    ? payload.cardOrder
+                    : (payload.settings?.cardOrder || [...DEFAULT_CARD_ORDER])
+            };
 
             if (ledgerData.settings.lang && TRANSLATIONS[ledgerData.settings.lang]) {
                 currentLang = ledgerData.settings.lang;
@@ -807,15 +837,19 @@ window.deleteActiveLedger = async function () {
     setSyncStatus('saving', t.savingStatus);
     try {
         if (API_URL) {
-            await apiRequest({
+            const resp = await apiRequest({
                 action: 'deleteLedger',
-                ledger: currentTab,
+                tab: currentTab,
                 pin: currentPin
             });
+            if (resp && resp.status === 'error') {
+                setSyncStatus('error', resp.message || t.errorStatus);
+                return;
+            }
         }
         currentTab = '';
         currentPin = '';
-        ledgerData = { members: [], expenses: [], settings: {} };
+        ledgerData = { members: [], expenses: [], settings: { cardOrder: [...DEFAULT_CARD_ORDER] } };
         pendingMembers = [];
         hasUnsavedMembers = false;
         editingExpenseIndex = null;
@@ -907,12 +941,19 @@ window.saveSettings = async function () {
     if (currentTab && API_URL) {
         setSyncStatus('saving', t.savingStatus);
         try {
-            await apiRequest({
-                action: 'saveSettings',
-                ledger: currentTab,
+            const resp = await apiRequest({
+                action: 'updateSettings',
+                tab: currentTab,
                 pin: currentPin,
-                settings: ledgerData.settings
+                currency: currentCurrency,
+                theme: currentTheme,
+                language: currentLang,
+                cardOrder: ledgerData.settings.cardOrder || DEFAULT_CARD_ORDER
             });
+            if (resp && resp.status === 'error') {
+                setSyncStatus('error', resp.message || t.errorStatus);
+                return;
+            }
             setSyncStatus('success', t.savedStatus);
         } catch (_) {
             setSyncStatus('error', t.errorStatus);
@@ -924,7 +965,7 @@ window.saveSettings = async function () {
 window.openShareModal = function () {
     if (!currentTab) return;
     const url = new URL(window.location.href);
-    url.searchParams.set('ledger', currentTab);
+    url.searchParams.set('tab', currentTab);
     const input = document.getElementById('shareLinkInput');
     if (input) input.value = url.toString();
     document.getElementById('shareModal')?.classList.remove('hidden');
@@ -973,7 +1014,10 @@ window.removeMemberDirect = function (index) {
 
 window.saveMembers = async function () {
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
-    ledgerData.members = [...pendingMembers];
+    const previousMembers = [...ledgerData.members];
+    const nextMembers = [...pendingMembers];
+
+    ledgerData.members = [...nextMembers];
     hasUnsavedMembers = false;
     renderMembers();
     syncSplitAndPayerOptions();
@@ -982,13 +1026,39 @@ window.saveMembers = async function () {
     if (currentTab && API_URL) {
         setSyncStatus('saving', t.savingStatus);
         try {
-            await apiRequest({
-                action: 'saveMembers',
-                ledger: currentTab,
-                pin: currentPin,
-                members: ledgerData.members,
-                clearScope: 'F:L'
-            });
+            const removed = previousMembers.filter(
+                prev => !nextMembers.some(curr => curr.toLowerCase() === prev.toLowerCase())
+            );
+            const added = nextMembers.filter(
+                curr => !previousMembers.some(prev => prev.toLowerCase() === curr.toLowerCase())
+            );
+
+            for (const name of removed) {
+                const delResp = await apiRequest({
+                    action: 'removeMember',
+                    tab: currentTab,
+                    pin: currentPin,
+                    name
+                });
+                if (delResp && delResp.status === 'error') {
+                    setSyncStatus('error', delResp.message || t.errorStatus);
+                    return;
+                }
+            }
+
+            if (added.length > 0) {
+                const addResp = await apiRequest({
+                    action: 'addMembers',
+                    tab: currentTab,
+                    pin: currentPin,
+                    names: added
+                });
+                if (addResp && addResp.status === 'error') {
+                    setSyncStatus('error', addResp.message || t.errorStatus);
+                    return;
+                }
+            }
+
             setSyncStatus('success', t.savedStatus);
         } catch (_) {
             setSyncStatus('error', t.errorStatus);
@@ -1100,6 +1170,7 @@ function normalizeExpensesList(list) {
             : (Array.isArray(item.splitBetween) ? item.splitBetween : []);
         return {
             ...item,
+            id: item.id ? String(item.id) : generateEntryId(),
             date: formatToISODate(item.date),
             category,
             isSettlement: isSettle,
@@ -1140,7 +1211,7 @@ function updateExpenseFormHeader() {
     }
 }
 
-function collectExpenseFormInput() {
+function collectExpenseFormInput(existingId = '') {
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     const dateVal = formatToISODate(document.getElementById('expenseDate')?.value);
     const rawCat = document.getElementById('expenseCategory')?.value || 'Other';
@@ -1160,6 +1231,7 @@ function collectExpenseFormInput() {
     }
 
     return {
+        id: existingId || generateEntryId(),
         date: dateVal,
         category,
         isSettlement: category === SETTLEMENT_CATEGORY,
@@ -1182,12 +1254,22 @@ window.addExpense = async function () {
     if (currentTab && API_URL) {
         setSyncStatus('saving', t.savingStatus);
         try {
-            await apiRequest({
+            const resp = await apiRequest({
                 action: 'addExpense',
-                ledger: currentTab,
+                tab: currentTab,
                 pin: currentPin,
-                expense: entry
+                id: entry.id,
+                date: entry.date,
+                category: entry.category,
+                desc: entry.desc,
+                amount: entry.amount,
+                paidBy: entry.paidBy,
+                splitWith: entry.splitWith
             });
+            if (resp && resp.status === 'error') {
+                setSyncStatus('error', resp.message || t.errorStatus);
+                return;
+            }
             setSyncStatus('success', t.savedStatus);
         } catch (_) {
             setSyncStatus('error', t.errorStatus);
@@ -1240,7 +1322,8 @@ window.cancelEditExpense = function () {
 
 window.updateExpense = async function () {
     if (editingExpenseIndex === null || !ledgerData.expenses[editingExpenseIndex]) return;
-    const updated = collectExpenseFormInput();
+    const currentItem = ledgerData.expenses[editingExpenseIndex];
+    const updated = collectExpenseFormInput(currentItem.id);
     if (!updated) return;
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
 
@@ -1254,14 +1337,22 @@ window.updateExpense = async function () {
     if (currentTab && API_URL) {
         setSyncStatus('saving', t.savingStatus);
         try {
-            await apiRequest({
+            const resp = await apiRequest({
                 action: 'updateExpense',
-                ledger: currentTab,
+                tab: currentTab,
                 pin: currentPin,
-                index: targetIndex,
-                expense: updated,
-                clearScope: 'F:L'
+                id: updated.id,
+                date: updated.date,
+                category: updated.category,
+                desc: updated.desc,
+                amount: updated.amount,
+                paidBy: updated.paidBy,
+                splitWith: updated.splitWith
             });
+            if (resp && resp.status === 'error') {
+                setSyncStatus('error', resp.message || t.errorStatus);
+                return;
+            }
             setSyncStatus('success', t.savedStatus);
         } catch (_) {
             setSyncStatus('error', t.errorStatus);
@@ -1274,6 +1365,7 @@ window.deleteExpense = async function (index) {
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     if (!confirm(t.confirmDeleteExpense)) return;
 
+    const targetItem = ledgerData.expenses[index];
     ledgerData.expenses.splice(index, 1);
     if (editingExpenseIndex === index) {
         editingExpenseIndex = null;
@@ -1282,16 +1374,19 @@ window.deleteExpense = async function (index) {
     }
     renderAll();
 
-    if (currentTab && API_URL) {
+    if (currentTab && API_URL && targetItem?.id) {
         setSyncStatus('saving', t.savingStatus);
         try {
-            await apiRequest({
+            const resp = await apiRequest({
                 action: 'deleteExpense',
-                ledger: currentTab,
+                tab: currentTab,
                 pin: currentPin,
-                index: index,
-                clearScope: 'F:L'
+                id: targetItem.id
             });
+            if (resp && resp.status === 'error') {
+                setSyncStatus('error', resp.message || t.errorStatus);
+                return;
+            }
             setSyncStatus('success', t.savedStatus);
         } catch (_) {
             setSyncStatus('error', t.errorStatus);
@@ -1482,7 +1577,12 @@ window.submitSettlementPayment = async function () {
         return;
     }
 
+    const isEdit = settlementModalState.mode === 'edit' && settlementModalState.expenseIndex !== null;
+    const targetIdx = settlementModalState.expenseIndex;
+    const existingRecord = isEdit ? ledgerData.expenses[targetIdx] : null;
+
     const paymentRecord = {
+        id: existingRecord?.id || generateEntryId(),
         date: dateVal,
         category: SETTLEMENT_CATEGORY,
         isSettlement: true,
@@ -1491,9 +1591,6 @@ window.submitSettlementPayment = async function () {
         paidBy: payerVal,
         splitWith: receiverVal ? [receiverVal] : []
     };
-
-    const isEdit = settlementModalState.mode === 'edit' && settlementModalState.expenseIndex !== null;
-    const targetIdx = settlementModalState.expenseIndex;
 
     if (isEdit && ledgerData.expenses[targetIdx]) {
         ledgerData.expenses[targetIdx] = paymentRecord;
@@ -1507,22 +1604,21 @@ window.submitSettlementPayment = async function () {
     if (currentTab && API_URL) {
         setSyncStatus('saving', t.savingStatus);
         try {
-            if (isEdit) {
-                await apiRequest({
-                    action: 'updateExpense',
-                    ledger: currentTab,
-                    pin: currentPin,
-                    index: targetIdx,
-                    expense: paymentRecord,
-                    clearScope: 'F:L'
-                });
-            } else {
-                await apiRequest({
-                    action: 'addExpense',
-                    ledger: currentTab,
-                    pin: currentPin,
-                    expense: paymentRecord
-                });
+            const resp = await apiRequest({
+                action: isEdit ? 'updateExpense' : 'addExpense',
+                tab: currentTab,
+                pin: currentPin,
+                id: paymentRecord.id,
+                date: paymentRecord.date,
+                category: SETTLEMENT_CATEGORY,
+                desc: paymentRecord.desc,
+                amount: paymentRecord.amount,
+                paidBy: paymentRecord.paidBy,
+                splitWith: paymentRecord.splitWith
+            });
+            if (resp && resp.status === 'error') {
+                setSyncStatus('error', resp.message || t.errorStatus);
+                return;
             }
             setSyncStatus('success', t.savedStatus);
         } catch (_) {
@@ -1539,6 +1635,7 @@ window.deleteSettlementPayment = async function () {
     const targetIdx = settlementModalState.expenseIndex;
     if (targetIdx < 0 || targetIdx >= ledgerData.expenses.length) return;
 
+    const targetItem = ledgerData.expenses[targetIdx];
     ledgerData.expenses.splice(targetIdx, 1);
     if (editingExpenseIndex === targetIdx) {
         editingExpenseIndex = null;
@@ -1549,16 +1646,19 @@ window.deleteSettlementPayment = async function () {
     window.closeSettlementModal();
     renderAll();
 
-    if (currentTab && API_URL) {
+    if (currentTab && API_URL && targetItem?.id) {
         setSyncStatus('saving', t.savingStatus);
         try {
-            await apiRequest({
+            const resp = await apiRequest({
                 action: 'deleteExpense',
-                ledger: currentTab,
+                tab: currentTab,
                 pin: currentPin,
-                index: targetIdx,
-                clearScope: 'F:L'
+                id: targetItem.id
             });
+            if (resp && resp.status === 'error') {
+                setSyncStatus('error', resp.message || t.errorStatus);
+                return;
+            }
             setSyncStatus('success', t.savedStatus);
         } catch (_) {
             setSyncStatus('error', t.errorStatus);
@@ -1815,10 +1915,13 @@ function initDragAndDropCards() {
         if (currentTab && API_URL) {
             try {
                 await apiRequest({
-                    action: 'saveSettings',
-                    ledger: currentTab,
+                    action: 'updateSettings',
+                    tab: currentTab,
                     pin: currentPin,
-                    settings: ledgerData.settings
+                    currency: ledgerData.settings.currency || currentCurrency,
+                    theme: ledgerData.settings.theme || currentTheme,
+                    language: ledgerData.settings.lang || currentLang,
+                    cardOrder: order
                 });
             } catch (_) {
                 // Ignore background layout sync error
