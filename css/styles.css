@@ -62,6 +62,44 @@ body { background-color: var(--bg-main); color: var(--text-main); font-family: v
 [data-theme="neon"] .theme-btn { border-color: rgba(103, 232, 249, 0.28); }
 [data-theme="toon"] .theme-btn { border: 3px solid var(--border-color); box-shadow: 3px 3px 0px #0f172a; }
 
+[data-theme="neon"] .bg-white,
+[data-theme="neon"] .bg-slate-50,
+[data-theme="neon"] .bg-slate-100,
+[data-theme="neon"] .bg-slate-200 {
+    background-color: #1e2634 !important;
+    color: #e2e8f0 !important;
+    border-color: #2b3648 !important;
+}
+[data-theme="neon"] .text-slate-900,
+[data-theme="neon"] .text-slate-800 {
+    color: #e2e8f0 !important;
+}
+[data-theme="neon"] .text-slate-700,
+[data-theme="neon"] .text-slate-600 {
+    color: #9fb0c7 !important;
+}
+[data-theme="neon"] .text-slate-500,
+[data-theme="neon"] .text-slate-400 {
+    color: #73849c !important;
+}
+[data-theme="neon"] .bg-emerald-50 {
+    background-color: rgba(16, 185, 129, 0.12) !important;
+    color: #a7f3d0 !important;
+    border-color: rgba(110, 231, 183, 0.26) !important;
+}
+[data-theme="neon"] .bg-amber-200,
+[data-theme="neon"] .bg-amber-300 {
+    background-color: rgba(252, 211, 77, 0.16) !important;
+    color: #fde68a !important;
+    border-color: rgba(252, 211, 77, 0.35) !important;
+}
+[data-theme="neon"] .bg-rose-500,
+[data-theme="neon"] .bg-rose-600 {
+    background-color: rgba(244, 63, 94, 0.2) !important;
+    color: #fecdd3 !important;
+    border-color: rgba(251, 113, 133, 0.38) !important;
+}
+
 .card-drag-handle {
     position: absolute; top: 12px; right: 12px; width: 28px; height: 28px; cursor: grab; z-index: 30;
     background: rgba(0,0,0,0.06); border-radius: 50%; display: flex; align-items: center; justify-content: center;
