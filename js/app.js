@@ -1,3 +1,4 @@
+
 /* ==========================================================================
    SPENSE - Group Expense Tracker & Settlement Engine (js/app.js)
    ========================================================================== */
@@ -11,16 +12,7 @@ const CURRENCY_SYMBOLS = {
     TRY: '₺'
 };
 
-const DEFAULT_CATEGORIES = [
-    'Food & Dining',
-    'Groceries',
-    'Transport',
-    'Accommodation',
-    'Entertainment',
-    'Utilities',
-    'Shopping',
-    'Other'
-];
+const DEFAULT_CATEGORIES = [    'Food & Dining',    'Groceries',    'Transport',    'Accommodation',    'Entertainment',    'Utilities',    'Shopping',    'Other'];
 
 const SETTLEMENT_CATEGORY = 'Settlement';
 
@@ -58,6 +50,7 @@ const TRANSLATIONS = {
         copySummaryBtn: 'Copy Summary',
         historyTitle: 'Ledger History',
         generateReportBtn: 'Generate Report',
+        printBtn: 'Print / PDF',
         settlementModalTitle: 'Record Payment',
         editSettlementModalTitle: 'Edit Payment',
         payerLabel: 'Payer:',
@@ -163,6 +156,7 @@ const TRANSLATIONS = {
         copySummaryBtn: 'Özeti Kopyala',
         historyTitle: 'Defter Geçmişi',
         generateReportBtn: 'Rapor Oluştur',
+        printBtn: 'Yazdır',
         settlementModalTitle: 'Ödeme Kaydet',
         editSettlementModalTitle: 'Ödemeyi Düzenle',
         payerLabel: 'Ödeyen:',
@@ -268,6 +262,7 @@ const TRANSLATIONS = {
         copySummaryBtn: 'Zusammenfassung kopieren',
         historyTitle: 'Verlauf',
         generateReportBtn: 'Bericht erstellen',
+        printBtn: 'Drucken / PDF',
         settlementModalTitle: 'Zahlung erfassen',
         editSettlementModalTitle: 'Zahlung bearbeiten',
         payerLabel: 'Zahler:',
@@ -500,6 +495,7 @@ function initTaglineCarousel() {
     renderSlide();
     taglineInterval = setInterval(renderSlide, 3200);
 }
+
 /* ---------- Language, Currency & Theme ---------- */
 window.switchLanguage = function (lang) {
     if (!TRANSLATIONS[lang]) return;
@@ -1749,7 +1745,7 @@ function renderAll() {
     renderHistory();
 }
 
-/* ---------- Summary Copy & Report Generation ---------- */
+/* ---------- Summary Copy & A4 Printable Report Generation ---------- */
 window.copySettlementSummary = function () {
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     const lines = calculateSettlement();
@@ -1769,7 +1765,8 @@ window.generateLedgerReport = function () {
     const sym = getCurrencySymbol();
 
     const safeLedgerName = currentTab.toString().trim();
-    const reportTabTitle = `Rapor    : ${formatCompactDate(new Date())}-${safeLedgerName}`;
+    const reportTabTitle = `${formatCompactDate(new Date())}-${safeLedgerName}`;
+    const printLabel = t.printBtn || 'Yazdır';
 
     const expensesOnly = ledgerData.expenses.filter(e => !isSettlementItem(e));
     const paymentsOnly = ledgerData.expenses.filter(e => isSettlementItem(e));
@@ -1781,68 +1778,203 @@ window.generateLedgerReport = function () {
     paymentsOnly.forEach(p => { totalSettled += (parseFloat(p.amount) || 0); });
 
     const settlement = calculateSettlement();
-    let report = `====================================================\n`;
-    report += `               ${t.reportTitle || 'SPENSE LEDGER REPORT'}                 \n`;
-    report += `====================================================\n`;
-    report += `${t.reportNameLabel || 'Ledger Name'}     : ${safeLedgerName}\n`;
-    report += `${t.reportGeneratedOn || 'Generated On'}     : ${new Date().toLocaleString()}\n`;
-    report += `${t.reportParticipants || 'Participants'}     : ${ledgerData.members.join(', ') || 'None'}\n`;
-    report += `${t.reportTotalSpend || 'Total Spend'}      : ${sym}${totalSpent.toFixed(2)}\n`;
-    report += `${t.reportTotalSettled || 'Total Settled'}    : ${sym}${totalSettled.toFixed(2)}\n`;
-    report += `====================================================\n\n`;
+    const settlementItemsHtml = settlement.length > 0
+        ? `<ul>${settlement.map(s => `<li>${escapeHTML(s)}</li>`).join('')}</ul>`
+        : `<p>${escapeHTML(t.allSettled)}</p>`;
 
-    report += `--- ${t.reportSettlementMatrix || 'SETTLEMENT MATRIX'} ---\n`;
-    if (settlement.length > 0) settlement.forEach(s => { report += `• ${s}\n`; });
-    else report += `${t.allSettled || 'All balances are currently settled!'}\n`;
-    report += `\n----------------------------------------------------\n\n`;
+    const paymentsHtml = paymentsOnly.length > 0
+        ? `<table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>${escapeHTML(t.dateLabel)}</th>
+                    <th>${escapeHTML(t.payerLabel.replace(':', ''))}</th>
+                    <th>${escapeHTML(t.payToLabel)}</th>
+                    <th>${escapeHTML(t.amountLabel)}</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${paymentsOnly.map((p, idx) => {
+                    const payer = findMemberCanonical(p.paidBy);
+                    const splitArr = Array.isArray(p.splitWith) ? p.splitWith : (p.splitBetween || []);
+                    const receiver = splitArr.length > 0 ? findMemberCanonical(splitArr[0]) : '';
+                    return `<tr>
+                        <td>${idx + 1}</td>
+                        <td>${escapeHTML(formatToISODate(p.date))}</td>
+                        <td>${escapeHTML(payer)}</td>
+                        <td>${escapeHTML(receiver)}</td>
+                        <td>${escapeHTML(sym)}${(parseFloat(p.amount) || 0).toFixed(2)}</td>
+                    </tr>`;
+                }).join('')}
+            </tbody>
+        </table>`
+        : `<p>${escapeHTML(t.noPaymentsRecorded)}</p>`;
 
-    report += `--- ${t.reportPaymentsTitle || 'SETTLEMENT PAYMENTS'} ---\n`;
-    if (paymentsOnly.length > 0) {
-        paymentsOnly.forEach((p, idx) => {
-            const payer = findMemberCanonical(p.paidBy);
-            const splitArr = Array.isArray(p.splitWith) ? p.splitWith : (p.splitBetween || []);
-            const receiver = splitArr.length > 0 ? findMemberCanonical(splitArr[0]) : '';
-            report += `${idx + 1}. [${formatToISODate(p.date)}] ${payer} -> ${receiver}: ${sym}${parseFloat(p.amount).toFixed(2)}\n`;
-        });
-    } else report += `${t.noPaymentsRecorded || 'No settlement payments recorded yet.'}\n`;
-    report += `\n----------------------------------------------------\n\n`;
-
-    report += `--- ${t.reportHistoryTitle || 'ITEMIZED TRANSACTION HISTORY'} ---\n`;
-    if (expensesOnly.length > 0) {
-        expensesOnly.forEach((e, idx) => {
-            const splitArr = Array.isArray(e.splitWith) ? e.splitWith : (e.splitBetween || []);
-            const splitStr = splitArr.map(s => findMemberCanonical(s)).join(', ');
-            report += `${idx + 1}. [${formatToISODate(e.date)}] ${e.desc} (${getLocalizedCategory(e.category)})\n`;
-            report += `   ${t.amountLabel || 'Amount'}: ${sym}${parseFloat(e.amount).toFixed(2)} | ${t.reportPaidBy || 'Paid By'}: ${findMemberCanonical(e.paidBy)}\n`;
-            report += `   ${t.reportSplitWith || 'Split With'} (${splitArr.length}): ${splitStr}\n\n`;
-        });
-    } else report += `${t.noExpenses || 'No expenses recorded.'}\n`;
-    report += `====================================================\n`;
+    const historyHtml = expensesOnly.length > 0
+        ? `<table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>${escapeHTML(t.dateLabel)}</th>
+                    <th>${escapeHTML(t.categoryLabel)}</th>
+                    <th>${escapeHTML(t.descLabel)}</th>
+                    <th>${escapeHTML(t.reportPaidBy)}</th>
+                    <th>${escapeHTML(t.reportSplitWith)}</th>
+                    <th>${escapeHTML(t.amountLabel)}</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${expensesOnly.map((e, idx) => {
+                    const splitArr = Array.isArray(e.splitWith) ? e.splitWith : (e.splitBetween || []);
+                    const splitStr = splitArr.map(s => findMemberCanonical(s)).join(', ');
+                    return `<tr>
+                        <td>${idx + 1}</td>
+                        <td>${escapeHTML(formatToISODate(e.date))}</td>
+                        <td>${escapeHTML(getLocalizedCategory(e.category))}</td>
+                        <td>${escapeHTML(e.desc || '')}</td>
+                        <td>${escapeHTML(findMemberCanonical(e.paidBy))}</td>
+                        <td>${escapeHTML(splitStr)}</td>
+                        <td>${escapeHTML(sym)}${(parseFloat(e.amount) || 0).toFixed(2)}</td>
+                    </tr>`;
+                }).join('')}
+            </tbody>
+        </table>`
+        : `<p>${escapeHTML(t.noExpenses)}</p>`;
 
     const htmlDoc = `<!DOCTYPE html>
-<html lang="${currentLang}">
+<html lang="${escapeHTML(currentLang)}">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHTML(reportTabTitle)}</title>
   <style>
-    body {
-      margin: 0;
-      padding: 24px;
-      background: #0f172a;
-      color: #e2e8f0;
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 13px;
-      line-height: 1.55;
+    @page {
+      size: A4 portrait;
+      margin: 14mm;
     }
-    pre {
+    * {
+      box-sizing: border-box;
+      color: #000000 !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      text-shadow: none !important;
+    }
+    html, body {
       margin: 0;
-      white-space: pre-wrap;
-      word-break: break-word;
+      padding: 0;
+      background: #ffffff !important;
+      color: #000000 !important;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11pt;
+      line-height: 1.45;
+    }
+    .print-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: flex-end;
+      padding: 10px 16px;
+      background: #ffffff !important;
+      border-bottom: 1px solid #000000;
+    }
+    .print-btn {
+      background: #ffffff !important;
+      color: #000000 !important;
+      border: 1.5px solid #000000 !important;
+      padding: 6px 16px;
+      font-size: 11pt;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .print-btn:hover {
+      background: #f0f0f0 !important;
+    }
+    .a4-container {
+      width: 100%;
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 16px 20px 32px;
+      background: #ffffff !important;
+      color: #000000 !important;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 16pt;
+      border-bottom: 2px solid #000000;
+      padding-bottom: 6px;
+    }
+    h2 {
+      margin: 18px 0 8px;
+      font-size: 12pt;
+      border-bottom: 1px solid #000000;
+      padding-bottom: 4px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 16px;
+      margin-bottom: 12px;
+      font-size: 10.5pt;
+    }
+    ul {
+      margin: 6px 0;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 10pt;
+    }
+    th, td {
+      border: 1px solid #000000;
+      padding: 5px 7px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      font-weight: 700;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      .a4-container {
+        max-width: none;
+        width: 100%;
+        padding: 0;
+      }
     }
   </style>
 </head>
 <body>
-  <pre>${escapeHTML(report)}</pre>
+  <div class="print-bar no-print">
+    <button type="button" class="print-btn" onclick="window.print()">${escapeHTML(printLabel)}</button>
+  </div>
+  <main class="a4-container">
+    <h1>${escapeHTML(t.reportTitle)}</h1>
+    <div class="meta-grid">
+      <div><strong>${escapeHTML(t.reportNameLabel)}:</strong> ${escapeHTML(safeLedgerName)}</div>
+      <div><strong>${escapeHTML(t.reportGeneratedOn)}:</strong> ${escapeHTML(new Date().toLocaleString())}</div>
+      <div><strong>${escapeHTML(t.reportParticipants)}:</strong> ${escapeHTML(ledgerData.members.join(', ') || '-')}</div>
+      <div><strong>${escapeHTML(t.reportTotalSpend)}:</strong> ${escapeHTML(sym)}${totalSpent.toFixed(2)}</div>
+      <div><strong>${escapeHTML(t.reportTotalSettled)}:</strong> ${escapeHTML(sym)}${totalSettled.toFixed(2)}</div>
+    </div>
+
+    <h2>${escapeHTML(t.reportSettlementMatrix)}</h2>
+    ${settlementItemsHtml}
+
+    <h2>${escapeHTML(t.reportPaymentsTitle)}</h2>
+    ${paymentsHtml}
+
+    <h2>${escapeHTML(t.reportHistoryTitle)}</h2>
+    ${historyHtml}
+  </main>
 </body>
 </html>`;
 
@@ -1984,3 +2116,14 @@ function escapeAttr(str) {
         .replace(/'/g, "\\'")
         .replace(/"/g, '&quot;');
 }
+```[cite: 3]
+
+### Doğrulama
+* **Rapor ekranı:** Defter açıkken **Rapor Oluştur** butonuna basın; yeni sekme beyaz arka plan ve siyah yazılarla açılır, en üst sağda **Yazdır** butonu görünür[cite: 3].
+* **A4 PDF:** **Yazdır** butonuna tıklandığında sayfa boyutu A4 olarak ayarlanır, yazdır butonunun kendisi PDF/çıktıdan gizlenir ve **PDF olarak kaydet** seçeneğiyle `.pdf` oluşturabilirsiniz[cite: 1, 3].
+
+<ElicitationsGroup message="Rapor veya diğer ekranlarla ilgili başka bir düzenleme gerekiyor mu?">
+  <Elicitation label="A4 yerleşimini test ettim" query="Rapor ekranı beyaz zemin ve siyah yazıyla açılıyor, Yazdır butonuyla A4 PDF alabiliyorum."/>
+  <Elicitation label="iOS'ta hâlâ sorun var" query="iOS'ta welcomeModal veya başka bir ekranda hâlâ kaydırma/görünüm sorunu yaşıyorum."/>
+  <Elicitation label="Tablolar sığmıyor" query="A4 PDF çıktısında tablo sütunları dar geldi, yazdırma düzenini sıkılaştıralım."/>
+</ElicitationsGroup>
