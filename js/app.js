@@ -33,6 +33,8 @@ let statusHideTimer = null;
 const TRANSLATIONS = {
     en: {
         settingsBtn: "⚙ Settings", shareLinkBtn: "Share Link", deleteBtn: "Delete",
+        settingsModalTitle: "Ledger Settings", languageLabel: "Language", currencyLabel: "Currency",
+        themeLabel: "Visual Template", saveSettingsBtn: "Save Settings", closeBtn: "Close",
         participantsTitle: "Participants", participantsSub: "Add or remove people from this group.",
         namePlaceholder: "Name...", addBtn: "Add", saveMembersBtn: "Save Participants",
         newExpenseTitle: "New Expense", editExpenseTitle: "Edit Expense",
@@ -49,7 +51,7 @@ const TRANSLATIONS = {
         activeLedgerLabel: "Active ledger:", awaitingAuth: "AWAITING AUTHENTICATION...",
         noParticipants: "No participants yet.", noExpenses: "No expenses recorded yet.",
         settlementPlaceholder: "Settlement matrix will appear once expenses are added.",
-        allSettled: "All balances are currently settled!", owesText: "owes", paidByText: "Paid by", splitText: "Split:", editItemBtn: "Edit",
+        allSettled: "All balances are currently settled!", owesText: "owes", paidByText: "Paid by", splitText: "Split", editItemBtn: "Edit",
         noParticipantsOption: "No participants", addParticipantsFirst: "Add participants first.",
         reportTitle: "SPENSE LEDGER REPORT", reportNameLabel: "Ledger Name", reportGeneratedOn: "Generated On",
         reportParticipants: "Participants", reportTotalSpend: "Total Spend", reportTotalSettled: "Total Settled",
@@ -69,6 +71,8 @@ const TRANSLATIONS = {
     },
     tr: {
         settingsBtn: "⚙ Ayarlar", shareLinkBtn: "Bağlantıyı Paylaş", deleteBtn: "Sil",
+        settingsModalTitle: "Defter Ayarları", languageLabel: "Dil", currencyLabel: "Para Birimi",
+        themeLabel: "Görsel Tema", saveSettingsBtn: "Ayarları Kaydet", closeBtn: "Kapat",
         participantsTitle: "Katılımcılar", participantsSub: "Bu gruba kişi ekleyin veya çıkarın.",
         namePlaceholder: "İsim...", addBtn: "Ekle", saveMembersBtn: "Katılımcıları Kaydet",
         newExpenseTitle: "Yeni Harcama", editExpenseTitle: "Harcamayı Düzenle",
@@ -85,7 +89,7 @@ const TRANSLATIONS = {
         activeLedgerLabel: "Aktif defter:", awaitingAuth: "KİMLİK DOĞRULAMA BEKLENİYOR...",
         noParticipants: "Henüz katılımcı yok.", noExpenses: "Henüz harcama kaydedilmedi.",
         settlementPlaceholder: "Harcama eklendiğinde ödeme matrisi görünecektir.",
-        allSettled: "Tüm hesaplar kapatıldı!", owesText: "borçlu:", paidByText: "Ödeyen:", splitText: "Paylaşanlar:", editItemBtn: "Düzenle",
+        allSettled: "Tüm hesaplar kapatıldı!", owesText: "borçlu:", paidByText: "Ödeyen:", splitText: "Paylaşanlar", editItemBtn: "Düzenle",
         noParticipantsOption: "Katılımcı yok", addParticipantsFirst: "Önce katılımcı ekleyin.",
         reportTitle: "SPENSE DEFTER RAPORU", reportNameLabel: "Defter Adı", reportGeneratedOn: "Oluşturulma Tarihi",
         reportParticipants: "Katılımcılar", reportTotalSpend: "Toplam Harcama", reportTotalSettled: "Toplam Ödenen Borç",
@@ -105,6 +109,8 @@ const TRANSLATIONS = {
     },
     de: {
         settingsBtn: "⚙ Einstellungen", shareLinkBtn: "Link Teilen", deleteBtn: "Löschen",
+        settingsModalTitle: "Bucheinstellungen", languageLabel: "Sprache", currencyLabel: "Währung",
+        themeLabel: "Visuelles Design", saveSettingsBtn: "Einstellungen Speichern", closeBtn: "Schließen",
         participantsTitle: "Teilnehmer", participantsSub: "Personen hinzufügen oder entfernen.",
         namePlaceholder: "Name...", addBtn: "Hinzufügen", saveMembersBtn: "Teilnehmer Speichern",
         newExpenseTitle: "Neue Ausgabe", editExpenseTitle: "Ausgabe Bearbeiten",
@@ -121,7 +127,7 @@ const TRANSLATIONS = {
         activeLedgerLabel: "Aktives Buch:", awaitingAuth: "WARTE AUF AUTHENTIFIZIERUNG...",
         noParticipants: "Noch keine Teilnehmer.", noExpenses: "Noch keine Ausgaben erfasst.",
         settlementPlaceholder: "Die Abrechnungsmatrix erscheint, sobald Ausgaben hinzugefügt wurden.",
-        allSettled: "Alle Salden sind ausgeglichen!", owesText: "schuldet", paidByText: "Bezahlt von", splitText: "Aufgeteilt mit:", editItemBtn: "Bearbeiten",
+        allSettled: "Alle Salden sind ausgeglichen!", owesText: "schuldet", paidByText: "Bezahlt von", splitText: "Aufgeteilt mit", editItemBtn: "Bearbeiten",
         noParticipantsOption: "Keine Teilnehmer", addParticipantsFirst: "Zuerst Teilnehmer hinzufügen.",
         reportTitle: "SPENSE BERICHT", reportNameLabel: "Name des Buches", reportGeneratedOn: "Erstellt am",
         reportParticipants: "Teilnehmer", reportTotalSpend: "Gesamtausgaben", reportTotalSettled: "Beglichene Zahlungen",
@@ -140,6 +146,41 @@ const TRANSLATIONS = {
         ]
     }
 };
+
+function normalizeCurrency(rawCurr) {
+    const val = (rawCurr || '').toString().trim().toUpperCase();
+    if (val === 'TRY' || val === 'TL' || val === '₺') return 'TRY';
+    if (val === 'EUR' || val === 'EURO' || val === '€') return 'EUR';
+    return 'USD';
+}
+
+function normalizeLanguage(rawLang) {
+    const val = (rawLang || '').toString().trim().toLowerCase();
+    if (val.startsWith('tr')) return 'tr';
+    if (val.startsWith('de')) return 'de';
+    return 'en';
+}
+
+function normalizeTheme(rawTheme) {
+    const val = (rawTheme || '').toString().trim().toLowerCase();
+    if (val === 'toon') return 'Toon';
+    if (val === 'neon') return 'Neon';
+    return 'Silk';
+}
+
+function extractLedgerSettings(data) {
+    const nested = (data && typeof data.settings === 'object' && data.settings !== null) ? data.settings : {};
+    const rawLang = data?.language ?? nested?.language ?? 'en';
+    const rawCurr = data?.currency ?? nested?.currency ?? 'USD';
+    const rawTheme = data?.theme ?? nested?.theme ?? 'Silk';
+    const rawOrder = data?.cardOrder ?? nested?.cardOrder ?? null;
+    return {
+        language: normalizeLanguage(rawLang),
+        currency: normalizeCurrency(rawCurr),
+        theme: normalizeTheme(rawTheme),
+        cardOrder: rawOrder
+    };
+}
 
 function isSettlementItem(item) {
     return (item && item.category === 'Settlement');
@@ -304,9 +345,9 @@ async function submitSettlementPayment() {
 
 // --- SETTINGS SELECTION ENGINE ---
 function openSettingsModal() { 
-    stagedLang = currentLang;
-    stagedCurrency = currentCurrency;
-    stagedTheme = currentTheme;
+    stagedLang = normalizeLanguage(currentLang);
+    stagedCurrency = normalizeCurrency(currentCurrency);
+    stagedTheme = normalizeTheme(currentTheme);
 
     updateSettingsModalUI();
     document.getElementById('settingsModal')?.classList.remove('hidden'); 
@@ -317,17 +358,17 @@ function closeSettingsModal() {
 }
 
 function selectSettingsLang(lang) {
-    stagedLang = lang;
+    stagedLang = normalizeLanguage(lang);
     updateSettingsModalUI();
 }
 
 function selectSettingsCurrency(curr) {
-    stagedCurrency = curr;
+    stagedCurrency = normalizeCurrency(curr);
     updateSettingsModalUI();
 }
 
 function selectSettingsTheme(theme) {
-    stagedTheme = theme;
+    stagedTheme = normalizeTheme(theme);
     updateSettingsModalUI();
 }
 
@@ -352,26 +393,44 @@ function updateSettingsModalUI() {
 }
 
 async function saveSettings() {
-    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
-    currentLang = stagedLang;
-    currentCurrency = stagedCurrency;
-    applyTheme(stagedTheme);
+    const nextLang = normalizeLanguage(stagedLang);
+    const nextCurrency = normalizeCurrency(stagedCurrency);
+    const nextTheme = normalizeTheme(stagedTheme);
+    const t = TRANSLATIONS[nextLang] || TRANSLATIONS['en'];
+
+    const prevLang = currentLang;
+    const prevCurrency = currentCurrency;
+    const prevTheme = currentTheme;
+
+    currentLang = nextLang;
+    currentCurrency = nextCurrency;
+    applyTheme(nextTheme);
 
     closeSettingsModal();
     render();
     initTaglineCarousel();
 
     if (currentTab) {
+        setBusyState(['btnSaveSettings'], true);
         setSyncStatus('saving', t.savingText);
         const res = await callBackend('updateSettings', {
             language: currentLang,
             currency: currentCurrency,
             theme: currentTheme
         });
+        setBusyState(['btnSaveSettings'], false);
+
         if (res && res.status === "success") {
             setSyncStatus('success', t.successText);
         } else {
-            setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+            currentLang = prevLang;
+            currentCurrency = prevCurrency;
+            applyTheme(prevTheme);
+            render();
+            initTaglineCarousel();
+            const errT = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
+            setSyncStatus('error', `${errT.errorPrefix} ${res?.message || errT.saveFailedMsg}`);
+            alert(`${errT.errorPrefix} ${errT.saveFailedMsg}`);
         }
     }
 }
@@ -577,16 +636,37 @@ async function createNewLedger() {
     const pinVal = document.getElementById('newLedgerPin')?.value.trim();
     if (!nameVal || pinVal.length !== 4) { alert("Please enter a valid ledger name and a 4-digit PIN."); return; }
 
+    const normLang = normalizeLanguage(currentLang);
+    const normCurr = normalizeCurrency(currentCurrency);
+    const normTheme = normalizeTheme(currentTheme);
+
     setBusyState(['btnInitializeLedger'], true);
     setSyncStatus('saving', t.savingText);
 
-    const res = await callBackend('createLedger', { name: nameVal, pin: pinVal, theme: currentTheme, currency: currentCurrency, language: currentLang, cardOrder: getCurrentCardOrder() });
+    const res = await callBackend('createLedger', {
+        name: nameVal,
+        pin: pinVal,
+        theme: normTheme,
+        currency: normCurr,
+        language: normLang,
+        cardOrder: getCurrentCardOrder()
+    });
     setBusyState(['btnInitializeLedger'], false);
 
     if (res && res.status === "success") {
-        currentTab = res.createdTab; currentPin = pinVal; ledgerData = { members: [], expenses: [] }; unsavedMembers = [];
+        currentTab = res.createdTab;
+        currentPin = pinVal;
+        currentLang = normLang;
+        currentCurrency = normCurr;
+        applyTheme(normTheme);
+        stagedLang = currentLang;
+        stagedCurrency = currentCurrency;
+        stagedTheme = currentTheme;
+        ledgerData = { members: [], expenses: [] };
+        unsavedMembers = [];
         document.getElementById('welcomeModal')?.classList.add('hidden');
         render();
+        initTaglineCarousel();
         setSyncStatus('success', t.successText);
     } else {
         setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
@@ -605,11 +685,12 @@ async function recallLedger(forcedTab = null) {
         const res = await fetch(`${sheetUrl}?tab=${encodeURIComponent(targetLedger)}&pin=${encodeURIComponent(pinVal)}`, { cache: 'no-store' });
         const data = await res.json();
         if (data.status === "success") {
+            const settings = extractLedgerSettings(data);
             currentTab = targetLedger; 
             currentPin = pinVal; 
-            currentTheme = data.theme || "Silk"; 
-            currentCurrency = data.currency || "USD"; 
-            currentLang = data.language || "en";
+            currentTheme = settings.theme; 
+            currentCurrency = settings.currency; 
+            currentLang = settings.language;
             stagedLang = currentLang;
             stagedCurrency = currentCurrency;
             stagedTheme = currentTheme;
@@ -621,13 +702,14 @@ async function recallLedger(forcedTab = null) {
             const memberMap = new Map();
             [...cleanServerMembers, ...unsavedMembers].forEach(m => { if (!memberMap.has(m.toLowerCase())) memberMap.set(m.toLowerCase(), m); });
             ledgerData.members = Array.from(memberMap.values());
-            ledgerData.expenses = data.expenses || [];
+            ledgerData.expenses = Array.isArray(data.expenses) ? data.expenses : [];
             
             document.getElementById('welcomeModal')?.classList.add('hidden'); 
             
             render();
-            if (data.cardOrder) {
-                applyCardOrder(data.cardOrder);
+            initTaglineCarousel();
+            if (settings.cardOrder) {
+                applyCardOrder(settings.cardOrder);
             }
         } else alert("Authentication failed: " + (data.message || "Invalid PIN"));
     } catch (err) { alert("Failed to connect to backend ledger archive."); }
@@ -987,7 +1069,7 @@ function generateLedgerReport() {
             const splitStr = splitArr.map(s => findMemberCanonical(s)).join(', ');
             report += `${idx + 1}. [${formatToISODate(e.date)}] ${e.desc} (${getLocalizedCategory(e.category)})\n`;
             report += `   ${t.amountLabel || 'Amount'}: ${sym}${parseFloat(e.amount).toFixed(2)} | ${t.reportPaidBy || 'Paid By'}: ${findMemberCanonical(e.paidBy)}\n`;
-            report += `   ${t.reportSplitWith || 'Split With'}: ${splitStr}\n\n`;
+            report += `   ${t.reportSplitWith || 'Split With'} (${splitArr.length}): ${splitStr}\n\n`;
         });
     } else report += `${t.noExpenses || 'No expenses recorded.'}\n`;
     report += `====================================================\n`;
@@ -997,12 +1079,20 @@ function generateLedgerReport() {
     window.open(reportUrl, '_blank');
 }
 
-function getCurrencySymbol() { return currentCurrency === 'EUR' ? '€' : currentCurrency === 'TRY' ? '₺' : '$'; }
-function applyTheme(themeName) { currentTheme = themeName; document.documentElement.setAttribute('data-theme', themeName.toLowerCase()); }
+function getCurrencySymbol() {
+    const norm = normalizeCurrency(currentCurrency);
+    return norm === 'EUR' ? '€' : norm === 'TRY' ? '₺' : '$';
+}
+
+function applyTheme(themeName) {
+    const norm = normalizeTheme(themeName);
+    currentTheme = norm;
+    document.documentElement.setAttribute('data-theme', norm.toLowerCase());
+}
 
 function switchLanguage(lang) { 
-    currentLang = lang; 
-    stagedLang = lang;
+    currentLang = normalizeLanguage(lang); 
+    stagedLang = currentLang;
     render(); 
     initTaglineCarousel(); 
 }
@@ -1010,9 +1100,23 @@ function switchLanguage(lang) {
 function selectAllSplits() { document.querySelectorAll('.split-checkbox').forEach(cb => cb.checked = true); }
 
 function render() {
+    currentLang = normalizeLanguage(currentLang);
+    currentCurrency = normalizeCurrency(currentCurrency);
+    currentTheme = normalizeTheme(currentTheme);
+
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
-    document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (t[k]) el.innerText = t[k]; });
-    document.querySelectorAll('[data-i18n-ph]').forEach(el => { const k = el.getAttribute('data-i18n-ph'); if (t[k]) el.placeholder = t[k]; });
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (t[k] !== undefined) el.innerText = t[k];
+    });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+        const k = el.getAttribute('data-i18n-ph');
+        if (t[k] !== undefined) el.placeholder = t[k];
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => {
+        const k = el.getAttribute('data-i18n-title');
+        if (t[k] !== undefined) el.title = t[k];
+    });
 
     const currSym = getCurrencySymbol();
     const symbolEl = document.getElementById('currencySymbol');
@@ -1027,8 +1131,8 @@ function render() {
     const indicatorEl = document.getElementById('viewModeIndicator');
     if (indicatorEl) {
         indicatorEl.innerHTML = currentTab ? 
-            `<span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70">${t.activeLedgerLabel || 'Active ledger:'}</span><span class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block">${currentTab.toUpperCase()}</span>` :
-            `<span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70">${t.activeLedgerLabel || 'Active ledger:'}</span><span class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block">${t.awaitingAuth || 'AWAITING AUTHENTICATION...'}</span>`;
+            `<span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70">${escapeHTML(t.activeLedgerLabel)}</span><span class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block">${escapeHTML(currentTab.toUpperCase())}</span>` :
+            `<span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70">${escapeHTML(t.activeLedgerLabel)}</span><span class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block">${escapeHTML(t.awaitingAuth)}</span>`;
     }
 
     ['btnDeleteLedger', 'btnOpenShare', 'btnOpenSettings'].forEach(id => { document.getElementById(id)?.classList.toggle('hidden', !currentTab); });
@@ -1047,7 +1151,7 @@ function renderMembers() {
                 <button type="button" data-member="${escapeHTML(m)}" onclick="window.deleteMember(this.getAttribute('data-member'), event)" class="text-rose-600 hover:text-rose-800 font-black text-xs ml-1 cursor-pointer" title="Remove participant">×</button>
             </span>
         `).join('') 
-        : `<span class="opacity-60 italic">${t.noParticipants || 'No participants yet.'}</span>`;
+        : `<span class="opacity-60 italic">${escapeHTML(t.noParticipants)}</span>`;
     if (saveBtn) saveBtn.classList.toggle('hidden', unsavedMembers.length === 0);
 }
 
@@ -1092,7 +1196,7 @@ function renderDropdowns() {
     catSelect.innerHTML = defaultCategories.map(catKey => `<option value="${catKey}">${escapeHTML(getLocalizedCategory(catKey))}</option>`).join('');
     paidSelect.innerHTML = ledgerData.members.length > 0 
         ? ledgerData.members.map(m => `<option value="${escapeHTML(m)}">${escapeHTML(m)}</option>`).join('')
-        : `<option value="">${t.noParticipantsOption || 'No participants'}</option>`;
+        : `<option value="">${escapeHTML(t.noParticipantsOption)}</option>`;
 
     if (currentPaidBy) paidSelect.value = currentPaidBy;
     if (currentCat) catSelect.value = currentCat;
@@ -1115,7 +1219,7 @@ function renderSplitCheckboxes() {
             </label>
             `;
         }).join('')
-        : `<span class="opacity-60 italic">${t.addParticipantsFirst || 'Add participants first.'}</span>`;
+        : `<span class="opacity-60 italic">${escapeHTML(t.addParticipantsFirst)}</span>`;
 }
 
 function renderHistory() {
@@ -1128,25 +1232,26 @@ function renderHistory() {
             const displayDate = formatToISODate(e.date);
             const canonicalPayer = findMemberCanonical(e.paidBy);
             const rawSplits = Array.isArray(e.splitWith) ? e.splitWith : (e.splitBetween || []);
-            const displaySplits = rawSplits.map(s => findMemberCanonical(s)).join(', ');
+            const displaySplits = rawSplits.map(s => findMemberCanonical(s));
+            const splitCount = displaySplits.length;
             const localizedCat = getLocalizedCategory(e.category);
 
             return `
             <li class="p-2.5 rounded-xl border border-current/15 flex justify-between items-center bg-current/5 gap-2">
                 <div class="flex-1 min-w-0">
                     <span class="font-bold truncate block">${escapeHTML(e.desc)} (${escapeHTML(localizedCat)})</span>
-                    <div class="text-[10px] opacity-70">${t.paidByText || 'Paid by'} <span class="font-bold">${escapeHTML(canonicalPayer)}</span> • ${displayDate} • ${t.splitText || 'Split:'} ${escapeHTML(displaySplits)}</div>
+                    <div class="text-[10px] opacity-70">${escapeHTML(t.paidByText)} <span class="font-bold">${escapeHTML(canonicalPayer)}</span> • ${escapeHTML(displayDate)} • ${escapeHTML(t.splitText)} (${splitCount}): ${escapeHTML(displaySplits.join(', '))}</div>
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
                     <span class="font-extrabold text-sm">${getCurrencySymbol()}${parseFloat(e.amount).toFixed(2)}</span>
                     <button type="button" data-id="${e.id}" onclick="window.startEditExpense(this.getAttribute('data-id'))" class="theme-btn px-2.5 py-1 text-[10px] font-black uppercase tracking-wider bg-amber-300 text-slate-900 cursor-pointer hover:bg-amber-400">
-                        ${t.editItemBtn || 'Edit'}
+                        ${escapeHTML(t.editItemBtn)}
                     </button>
                 </div>
             </li>
         `;
         }).join('')
-        : `<li class="opacity-60 italic text-center py-4">${t.noExpenses || 'No expenses recorded yet.'}</li>`;
+        : `<li class="opacity-60 italic text-center py-4">${escapeHTML(t.noExpenses)}</li>`;
 }
 
 function renderSettlement() {
@@ -1155,7 +1260,7 @@ function renderSettlement() {
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
 
     if (ledgerData.expenses.length === 0 || ledgerData.members.length === 0) {
-        container.innerHTML = `<p class="opacity-60 italic text-center py-4">${t.settlementPlaceholder || 'Settlement matrix will appear once expenses are added.'}</p>`;
+        container.innerHTML = `<p class="opacity-60 italic text-center py-4">${escapeHTML(t.settlementPlaceholder)}</p>`;
         return;
     }
 
@@ -1172,7 +1277,7 @@ function renderSettlement() {
                 <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-lg bg-emerald-200 text-emerald-950 flex-shrink-0">${escapeHTML(t.recordPaymentAction)}</span>
             </div>
         `).join('')
-        : `<p class="font-bold text-center py-2 text-emerald-600">${t.allSettled || 'All balances are currently settled!'}</p>`;
+        : `<p class="font-bold text-center py-2 text-emerald-600">${escapeHTML(t.allSettled)}</p>`;
 }
 
 function escapeHTML(str) {
