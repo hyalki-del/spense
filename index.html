@@ -2,7 +2,7 @@
 <html lang="en" data-theme="silk">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SPENSE - Group Expense Tracker</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="css/styles.css?v=4">
@@ -137,8 +137,8 @@
     </div>
 
     <!-- Settlement Payment Modal -->
-    <div id="settlementModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 pointer-events-auto">
-        <div class="theme-card bg-white p-6 max-w-md w-full space-y-4 shadow-2xl text-slate-900">
+    <div id="settlementModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm overflow-y-auto overscroll-contain flex items-center justify-center z-50 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-auto">
+        <div class="theme-card bg-white p-5 sm:p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain space-y-4 shadow-2xl text-slate-900 my-auto">
             <div class="flex justify-between items-center border-b border-slate-200 pb-3">
                 <h3 id="settlementModalTitle" data-i18n="settlementModalTitle" class="text-sm font-black uppercase tracking-wider">Record Payment</h3>
                 <button id="btnCloseSettlementModal" type="button" onclick="window.closeSettlementModal()" data-i18n-title="closeBtn" title="Close" class="text-slate-500 hover:text-slate-900 text-xl font-bold cursor-pointer">×</button>
@@ -172,55 +172,55 @@
     </div>
 
     <!-- Welcome / Landing Modal -->
-    <div id="welcomeModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-3 pointer-events-auto">
-        <div class="theme-card p-4 sm:p-5 max-w-md w-full space-y-3 shadow-2xl bg-white text-slate-900 pointer-events-auto">
+    <div id="welcomeModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm overflow-y-auto overscroll-contain flex items-center justify-center z-50 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-auto">
+        <div class="theme-card p-4 sm:p-5 max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain space-y-3 shadow-2xl bg-white text-slate-900 pointer-events-auto my-auto">
             <div class="border-b border-slate-200 pb-3 text-center space-y-2">
                 
                 <!-- Interleaved Carousel Area (Locked Height prevents frame jumping) -->
-                <div class="py-1 h-24 sm:h-28 flex items-center justify-center overflow-hidden">
-                    <div id="taglineSpot" class="w-full h-full text-center flex flex-col items-center justify-center"></div>
+                <div class="py-1 h-28 sm:h-32 flex items-center justify-center overflow-hidden">
+                    <div id="taglineSpot" class="w-full h-full text-center flex items-center justify-center overflow-hidden"></div>
                 </div>
 
                 <!-- Language Selector Bar -->
-                <div class="text-xs font-black tracking-widest text-slate-800 flex justify-center items-center gap-3 pt-1 uppercase">
-                    <button id="btnLangTR" type="button" onclick="window.switchLanguage('tr')" class="hover:text-amber-600 cursor-pointer transition px-1">TÜRKÇE</button>
+                <div class="text-xs font-black tracking-widest text-slate-800 flex justify-center items-center gap-2 sm:gap-3 pt-1 uppercase flex-wrap">
+                    <button id="btnLangTR" type="button" onclick="window.switchLanguage('tr')" class="hover:text-amber-600 cursor-pointer transition px-1.5 py-1">TÜRKÇE</button>
                     <span class="text-slate-300 font-normal">|</span>
-                    <button id="btnLangEN" type="button" onclick="window.switchLanguage('en')" class="hover:text-amber-600 cursor-pointer transition px-1">ENGLISH</button>
+                    <button id="btnLangEN" type="button" onclick="window.switchLanguage('en')" class="hover:text-amber-600 cursor-pointer transition px-1.5 py-1">ENGLISH</button>
                     <span class="text-slate-300 font-normal">|</span>
-                    <button id="btnLangDE" type="button" onclick="window.switchLanguage('de')" class="hover:text-amber-600 cursor-pointer transition px-1">DEUTSCH</button>
+                    <button id="btnLangDE" type="button" onclick="window.switchLanguage('de')" class="hover:text-amber-600 cursor-pointer transition px-1.5 py-1">DEUTSCH</button>
                 </div>
             </div>
 
             <!-- Modal Tab Controls -->
             <div id="modalTabsHeader" class="flex gap-2 p-1 bg-slate-100 rounded-xl">
-                <button id="tabCreateBtn" type="button" onclick="window.switchModalTab('create')" data-i18n="tabCreate" class="flex-1 theme-btn py-1.5 text-xs font-black uppercase tracking-wider bg-amber-300 text-slate-900 rounded-lg cursor-pointer">Create New</button>
-                <button id="tabRecallBtn" type="button" onclick="window.switchModalTab('recall')" data-i18n="tabRecall" class="flex-1 theme-btn py-1.5 text-xs font-black uppercase tracking-wider bg-transparent text-slate-500 rounded-lg cursor-pointer">Recall Existing</button>
+                <button id="tabCreateBtn" type="button" onclick="window.switchModalTab('create')" data-i18n="tabCreate" class="flex-1 theme-btn py-2 text-xs font-black uppercase tracking-wider bg-amber-300 text-slate-900 rounded-lg cursor-pointer">Create New</button>
+                <button id="tabRecallBtn" type="button" onclick="window.switchModalTab('recall')" data-i18n="tabRecall" class="flex-1 theme-btn py-2 text-xs font-black uppercase tracking-wider bg-transparent text-slate-500 rounded-lg cursor-pointer">Recall Existing</button>
             </div>
 
             <!-- Create Section -->
-            <div id="createSection" class="space-y-2.5">
+            <div id="createSection" class="space-y-2.5 pb-1">
                 <div class="space-y-0.5">
                     <label data-i18n="ledgerNameLabel" class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider">Ledger Name</label>
-                    <input type="text" id="newLedgerName" data-i18n-ph="ledgerNamePh" placeholder="e.g. dinner-club" class="w-full theme-input px-3 py-1.5 text-xs" onkeypress="if(event.key==='Enter') window.createNewLedger()">
+                    <input type="text" id="newLedgerName" data-i18n-ph="ledgerNamePh" enterkeyhint="go" autocapitalize="none" autocorrect="off" placeholder="e.g. dinner-club" class="w-full theme-input px-3 py-2 text-xs" onkeypress="if(event.key==='Enter') window.createNewLedger()">
                 </div>
                 <div class="space-y-0.5">
                     <label data-i18n="setPinLabel" class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider">Set 4-Digit PIN</label>
-                    <input type="text" id="newLedgerPin" maxlength="4" placeholder="1234" class="w-full theme-input px-3 py-1.5 text-xs font-mono tracking-widest" onkeypress="if(event.key==='Enter') window.createNewLedger()">
+                    <input type="text" id="newLedgerPin" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" maxlength="4" placeholder="1234" class="w-full theme-input px-3 py-2 text-xs font-mono tracking-widest" onkeypress="if(event.key==='Enter') window.createNewLedger()">
                 </div>
                 <button id="btnInitializeLedger" type="button" onclick="window.createNewLedger()" data-i18n="initializeBtn" class="w-full theme-btn bg-lime-400 hover:bg-lime-500 text-slate-900 py-2.5 text-xs font-black uppercase tracking-wider rounded-xl cursor-pointer">Initialize Ledger</button>
             </div>
 
             <!-- Recall Section -->
-            <div id="recallSection" class="space-y-2.5 hidden">
+            <div id="recallSection" class="space-y-2.5 hidden pb-1">
                 <div class="space-y-0.5">
                     <label data-i18n="selectArchiveLabel" class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider">Select Archive</label>
-                    <select id="archiveSelect" class="w-full theme-input px-3 py-1.5 text-xs cursor-pointer">
+                    <select id="archiveSelect" class="w-full theme-input px-3 py-2 text-xs cursor-pointer">
                         <option value="">-- Loading Archives... --</option>
                     </select>
                 </div>
                 <div class="space-y-0.5">
                     <label data-i18n="enterPinLabel" class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider">Enter 4-Digit PIN</label>
-                    <input type="text" id="recallLedgerPin" maxlength="4" placeholder="1234" class="w-full theme-input px-3 py-1.5 text-xs font-mono tracking-widest" onkeypress="if(event.key==='Enter') window.recallLedger()">
+                    <input type="text" id="recallLedgerPin" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" maxlength="4" placeholder="1234" class="w-full theme-input px-3 py-2 text-xs font-mono tracking-widest" onkeypress="if(event.key==='Enter') window.recallLedger()">
                 </div>
                 <button id="btnAccessLedger" type="button" onclick="window.recallLedger()" data-i18n="accessLedgerBtn" class="w-full theme-btn bg-cyan-400 hover:bg-cyan-500 text-slate-900 py-2.5 text-xs font-black uppercase tracking-wider rounded-xl cursor-pointer">Access Ledger</button>
             </div>
@@ -228,8 +228,8 @@
     </div>
 
     <!-- Settings Modal -->
-    <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 pointer-events-auto">
-        <div class="theme-card bg-white p-6 max-w-md w-full space-y-6 shadow-2xl text-slate-900">
+    <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm overflow-y-auto overscroll-contain flex items-center justify-center z-50 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-auto">
+        <div class="theme-card bg-white p-5 sm:p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain space-y-6 shadow-2xl text-slate-900 my-auto">
             <div class="flex justify-between items-center border-b border-slate-200 pb-3">
                 <h3 data-i18n="settingsModalTitle" class="text-sm font-black uppercase tracking-wider">Ledger Settings</h3>
                 <button id="btnCloseSettings" type="button" onclick="window.closeSettingsModal()" data-i18n-title="closeBtn" title="Close" class="text-slate-500 hover:text-slate-900 text-xl font-bold cursor-pointer">×</button>
@@ -288,8 +288,8 @@
     </div>
 
     <!-- Share Link Modal -->
-    <div id="shareModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 pointer-events-auto">
-        <div class="theme-card bg-white p-6 max-w-md w-full space-y-4 shadow-2xl text-slate-900">
+    <div id="shareModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm overflow-y-auto overscroll-contain flex items-center justify-center z-50 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-auto">
+        <div class="theme-card bg-white p-5 sm:p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain space-y-4 shadow-2xl text-slate-900 my-auto">
             <div class="flex justify-between items-center border-b border-slate-200 pb-2">
                 <h3 data-i18n="shareLinkHeader" class="text-xs font-black uppercase tracking-wider">Share Ledger Link</h3>
                 <button id="btnCloseShare" type="button" onclick="window.closeShareModal()" data-i18n-title="closeBtn" title="Close" class="text-slate-500 hover:text-slate-900 text-xl font-bold cursor-pointer">×</button>
@@ -303,6 +303,6 @@
     </div>
 
     <!-- Single Script Entrypoint -->
-    <script src="js/app.js?v=4"></script>
+    <script src="js/app.js?v=5"></script>
 </body>
 </html>
