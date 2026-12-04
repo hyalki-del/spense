@@ -24,6 +24,8 @@ let stagedLang = 'en';
 let stagedCurrency = 'USD';
 let stagedTheme = 'Silk';
 
+let statusHideTimer = null;
+
 // --- Centralized Multilingual Dictionary ---
 const TRANSLATIONS = {
     en: {
@@ -49,6 +51,8 @@ const TRANSLATIONS = {
         reportTitle: "SPENSE LEDGER REPORT", reportNameLabel: "Ledger Name", reportGeneratedOn: "Generated On",
         reportParticipants: "Participants", reportTotalSpend: "Total Spend", reportSettlementMatrix: "SETTLEMENT MATRIX",
         reportHistoryTitle: "ITEMIZED TRANSACTION HISTORY", reportPaidBy: "Paid By", reportSplitWith: "Split With",
+        savingText: "Saving...", successText: "Saved to Google Sheets.", errorPrefix: "ERROR:",
+        saveFailedMsg: "Failed to save to Google Sheets. Please check your connection and try again.",
         categories: { "Food & Drink": "Food & Drink", "Transport": "Transport", "Accommodation": "Accommodation", "Shopping": "Shopping", "Entertainment": "Entertainment", "Other": "Other" },
         taglines: [
             `<strong class="block font-black text-slate-900 text-base sm:text-lg leading-tight">Spend simply.</strong><span class="block text-slate-600 text-xs font-medium mt-1">Enjoy the moment. Leave tracking to SPENSE.</span>`,
@@ -79,6 +83,8 @@ const TRANSLATIONS = {
         reportTitle: "SPENSE DEFTER RAPORU", reportNameLabel: "Defter Adı", reportGeneratedOn: "Oluşturulma Tarihi",
         reportParticipants: "Katılımcılar", reportTotalSpend: "Toplam Harcama", reportSettlementMatrix: "ÖDEME MATRİSİ",
         reportHistoryTitle: "DETAYLI İŞLEM GEÇMİŞİ", reportPaidBy: "Ödeyen", reportSplitWith: "Paylaşanlar",
+        savingText: "Kaydediliyor...", successText: "Başarılı: Google Sheets'e kaydedildi.", errorPrefix: "HATA:",
+        saveFailedMsg: "Google Sheets'e kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
         categories: { "Food & Drink": "Yiyecek & İçecek", "Transport": "Ulaşım", "Accommodation": "Konaklama", "Shopping": "Alışveriş", "Entertainment": "Eğlence", "Other": "Diğer" },
         taglines: [
             `<strong class="block font-black text-slate-900 text-base sm:text-lg leading-tight">Kolayca harca.</strong><span class="block text-slate-600 text-xs font-medium mt-1">Anın tadını çıkar. Takibi SPENSE'e bırak.</span>`,
@@ -109,6 +115,8 @@ const TRANSLATIONS = {
         reportTitle: "SPENSE BERICHT", reportNameLabel: "Name des Buches", reportGeneratedOn: "Erstellt am",
         reportParticipants: "Teilnehmer", reportTotalSpend: "Gesamtausgaben", reportSettlementMatrix: "ABRECHNUNGSMATRIX",
         reportHistoryTitle: "TRANSAKTIONSVERLAUF", reportPaidBy: "Bezahlt von", reportSplitWith: "Aufgeteilt mit",
+        savingText: "Wird gespeichert...", successText: "Erfolgreich in Google Sheets gespeichert.", errorPrefix: "FEHLER:",
+        saveFailedMsg: "Speichern in Google Sheets fehlgeschlagen. Bitte Verbindung prüfen.",
         categories: { "Food & Drink": "Essen & Trinken", "Transport": "Transport", "Accommodation": "Unterkunft", "Shopping": "Einkaufen", "Entertainment": "Unterhaltung", "Other": "Sonstiges" },
         taglines: [
             `<strong class="block font-black text-slate-900 text-base sm:text-lg leading-tight">Einfach ausgeben.</strong><span class="block text-slate-600 text-xs font-medium mt-1">Genieße den Moment. Überlasse das SPENSE.</span>`,
@@ -117,6 +125,44 @@ const TRANSLATIONS = {
         ]
     }
 };
+
+function setSyncStatus(type, message) {
+    const banner = document.getElementById('syncStatusBanner');
+    if (!banner) return;
+
+    if (statusHideTimer) {
+        clearTimeout(statusHideTimer);
+        statusHideTimer = null;
+    }
+
+    if (!type || !message) {
+        banner.className = 'hidden mt-1.5 text-xs font-extrabold px-2.5 py-1 rounded-lg inline-block mx-auto';
+        banner.innerText = '';
+        return;
+    }
+
+    const stateClass = type === 'saving'
+        ? 'status-saving'
+        : type === 'success'
+            ? 'status-success'
+            : 'status-error';
+
+    banner.className = `mt-1.5 text-xs font-extrabold px-2.5 py-1 rounded-lg inline-block mx-auto ${stateClass}`;
+    banner.innerText = message;
+
+    if (type === 'success') {
+        statusHideTimer = setTimeout(() => {
+            setSyncStatus(null, '');
+        }, 3000);
+    }
+}
+
+function setBusyState(buttonIds, isBusy) {
+    buttonIds.forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = Boolean(isBusy);
+    });
+}
 
 function formatToISODate(rawDate) {
     if (!rawDate) {
@@ -203,6 +249,7 @@ function updateSettingsModalUI() {
 }
 
 async function saveSettings() {
+    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     currentLang = stagedLang;
     currentCurrency = stagedCurrency;
     applyTheme(stagedTheme);
@@ -212,11 +259,17 @@ async function saveSettings() {
     initTaglineCarousel();
 
     if (currentTab) {
-        await callBackend('updateSettings', {
+        setSyncStatus('saving', t.savingText);
+        const res = await callBackend('updateSettings', {
             language: currentLang,
             currency: currentCurrency,
             theme: currentTheme
         });
+        if (res && res.status === "success") {
+            setSyncStatus('success', t.successText);
+        } else {
+            setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+        }
     }
 }
 
@@ -310,8 +363,15 @@ function initCardDragging() {
                 parent.replaceChild(card, tempNode);
 
                 if (currentTab) {
+                    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
+                    setSyncStatus('saving', t.savingText);
                     const newOrder = getCurrentCardOrder();
-                    await callBackend('updateSettings', { cardOrder: newOrder });
+                    const res = await callBackend('updateSettings', { cardOrder: newOrder });
+                    if (res && res.status === "success") {
+                        setSyncStatus('success', t.successText);
+                    } else {
+                        setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+                    }
                 }
             }
         });
@@ -331,16 +391,22 @@ function applyCardOrder(orderArray) {
 
 async function saveCardLayout() {
     if (!currentTab) return;
+    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
+    setSyncStatus('saving', t.savingText);
     const res = await callBackend('updateSettings', { cardOrder: getCurrentCardOrder() });
     if (res && res.status === "success") {
+        setSyncStatus('success', t.successText);
         document.getElementById('layoutActionBar')?.classList.add('hidden');
         alert("Layout saved successfully!");
-    } else alert("Failed to save layout.");
+    } else {
+        setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+        alert("Failed to save layout.");
+    }
 }
 
 async function getConfig() {
     try {
-        const configRes = await fetch('config.json');
+        const configRes = await fetch('config.json', { cache: 'no-store' });
         if (!configRes.ok) throw new Error();
         const config = await configRes.json();
         return config.sheetUrl || config.googleSheetApiUrl || config.apiUrl;
@@ -351,8 +417,21 @@ async function callBackend(action, payload = {}) {
     try {
         const sheetUrl = await getConfig();
         if (!sheetUrl) return { status: "error", message: "Missing config.json sheetUrl" };
-        const response = await fetch(sheetUrl, { method: 'POST', body: JSON.stringify({ action, tab: currentTab, pin: currentPin, ...payload }) });
-        return await response.json();
+        const response = await fetch(sheetUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action, tab: currentTab, pin: currentPin, ...payload })
+        });
+        if (!response.ok) {
+            return { status: "error", message: `HTTP ${response.status}` };
+        }
+        const text = await response.text();
+        try {
+            return JSON.parse(text);
+        } catch (_) {
+            return { status: "error", message: "Invalid JSON response from backend" };
+        }
     } catch (err) { return { status: "error", message: err.toString() }; }
 }
 
@@ -363,7 +442,7 @@ async function loadGoogleSheetsArchive() {
     try {
         const sheetUrl = await getConfig();
         if (!sheetUrl) return;
-        const res = await fetch(sheetUrl);
+        const res = await fetch(sheetUrl, { cache: 'no-store' });
         const rawData = await res.json();
         let ledgers = Array.isArray(rawData) ? rawData : (rawData.archives || rawData.sheets || rawData.ledgers || Object.keys(rawData));
         ledgers = ledgers.filter(Boolean).filter(name => name.toString().trim().toLowerCase() !== 'metadata');
@@ -390,14 +469,26 @@ function switchModalTab(tabMode) {
 }
 
 async function createNewLedger() {
+    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     const nameVal = document.getElementById('newLedgerName')?.value.trim().toLowerCase().replace(/\s+/g, '-');
     const pinVal = document.getElementById('newLedgerPin')?.value.trim();
     if (!nameVal || pinVal.length !== 4) { alert("Please enter a valid ledger name and a 4-digit PIN."); return; }
+
+    setBusyState(['btnInitializeLedger'], true);
+    setSyncStatus('saving', t.savingText);
+
     const res = await callBackend('createLedger', { name: nameVal, pin: pinVal, theme: currentTheme, currency: currentCurrency, language: currentLang, cardOrder: getCurrentCardOrder() });
+    setBusyState(['btnInitializeLedger'], false);
+
     if (res && res.status === "success") {
         currentTab = res.createdTab; currentPin = pinVal; ledgerData = { members: [], expenses: [] }; unsavedMembers = [];
-        document.getElementById('welcomeModal')?.classList.add('hidden'); render();
-    } else alert("Failed to create ledger.");
+        document.getElementById('welcomeModal')?.classList.add('hidden');
+        render();
+        setSyncStatus('success', t.successText);
+    } else {
+        setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+        alert("Failed to create ledger.");
+    }
 }
 
 async function recallLedger(forcedTab = null) {
@@ -408,7 +499,7 @@ async function recallLedger(forcedTab = null) {
     if (!targetLedger || !pinVal || pinVal.length !== 4) { alert("Please select a ledger and enter your 4-digit PIN."); return; }
     try {
         const sheetUrl = await getConfig();
-        const res = await fetch(`${sheetUrl}?tab=${encodeURIComponent(targetLedger)}&pin=${encodeURIComponent(pinVal)}`);
+        const res = await fetch(`${sheetUrl}?tab=${encodeURIComponent(targetLedger)}&pin=${encodeURIComponent(pinVal)}`, { cache: 'no-store' });
         const data = await res.json();
         if (data.status === "success") {
             currentTab = targetLedger; 
@@ -449,19 +540,33 @@ function copyShareLink() { const input = document.getElementById('shareLinkInput
 
 function goHome() {
     currentTab = null; currentPin = null; ledgerData = { members: [], expenses: [] }; unsavedMembers = []; editingExpenseId = null;
+    setSyncStatus(null, '');
     document.getElementById('welcomeModal')?.classList.remove('hidden'); render(); initTaglineCarousel();
 }
 
-async function deleteActiveLedger() { if (!confirm("Delete active ledger?")) return; await callBackend('deleteLedger'); goHome(); }
+async function deleteActiveLedger() {
+    if (!confirm("Delete active ledger?")) return;
+    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
+    setBusyState(['btnDeleteLedger'], true);
+    setSyncStatus('saving', t.savingText);
+    const res = await callBackend('deleteLedger');
+    setBusyState(['btnDeleteLedger'], false);
+    if (res && res.status === "success") {
+        goHome();
+    } else {
+        setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+        alert(t.saveFailedMsg);
+    }
+}
 
 async function addMemberDirect() {
+    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     const input = document.getElementById('memberName');
     if (!input) return;
     const name = input.value.trim();
     if (!name || !currentTab) return;
     if (ledgerData.members.some(m => m.toLowerCase() === name.toLowerCase())) { input.value = ''; return; }
     
-    // Preserve current selection state before rendering
     const checkedValues = Array.from(document.querySelectorAll('.split-checkbox:checked')).map(cb => cb.value.toLowerCase());
     
     ledgerData.members.push(name);
@@ -469,22 +574,49 @@ async function addMemberDirect() {
     input.value = ''; 
     render();
     
-    // Reapply user selections + check newly added member by default
     document.querySelectorAll('.split-checkbox').forEach(cb => {
         if (checkedValues.includes(cb.value.toLowerCase()) || cb.value.toLowerCase() === name.toLowerCase()) {
             cb.checked = true;
         }
     });
 
+    setBusyState(['btnAddMember', 'btnSaveMembers'], true);
+    setSyncStatus('saving', t.savingText);
+
     const res = await callBackend('addMembers', { names: [name] });
-    if (res && res.status === "success") unsavedMembers = unsavedMembers.filter(m => m !== name);
-    render();
+
+    setBusyState(['btnAddMember', 'btnSaveMembers'], false);
+
+    if (res && res.status === "success") {
+        unsavedMembers = unsavedMembers.filter(m => m !== name);
+        render();
+        setSyncStatus('success', t.successText);
+    } else {
+        render();
+        setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+        alert(`${t.errorPrefix} ${name} - ${t.saveFailedMsg}`);
+    }
 }
 
 async function saveMembers() {
     if (unsavedMembers.length === 0) return;
+    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
+    setBusyState(['btnSaveMembers', 'btnAddMember'], true);
+    setSyncStatus('saving', t.savingText);
+
     const res = await callBackend('addMembers', { names: unsavedMembers });
-    if (res && res.status === "success") { unsavedMembers = []; render(); }
+
+    setBusyState(['btnSaveMembers', 'btnAddMember'], false);
+
+    if (res && res.status === "success") {
+        unsavedMembers = [];
+        render();
+        setSyncStatus('success', t.successText);
+    } else {
+        render();
+        setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+        alert(`${t.errorPrefix} ${t.saveFailedMsg}`);
+    }
 }
 
 async function deleteMember(name, event) {
@@ -492,11 +624,27 @@ async function deleteMember(name, event) {
     if (!name) return;
     const canonicalName = findMemberCanonical(name);
     if (!confirm(`Remove '${canonicalName}'?`)) return;
+
+    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     const targetLower = canonicalName.toLowerCase();
+    const prevMembers = [...ledgerData.members];
+    const prevUnsaved = [...unsavedMembers];
+
     ledgerData.members = ledgerData.members.filter(m => m.toLowerCase() !== targetLower);
     unsavedMembers = unsavedMembers.filter(m => m.toLowerCase() !== targetLower);
     render();
-    await callBackend('removeMember', { name: canonicalName });
+    setSyncStatus('saving', t.savingText);
+
+    const res = await callBackend('removeMember', { name: canonicalName });
+    if (res && res.status === "success") {
+        setSyncStatus('success', t.successText);
+    } else {
+        ledgerData.members = prevMembers;
+        unsavedMembers = prevUnsaved;
+        render();
+        setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+        alert(`${t.errorPrefix} ${t.saveFailedMsg}`);
+    }
 }
 
 function startEditExpense(id) {
@@ -539,6 +687,7 @@ function resetExpenseForm() {
 
 async function updateExpense() {
     if (!editingExpenseId) return;
+    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     const date = formatToISODate(document.getElementById('expenseDate')?.value);
     const desc = document.getElementById('expenseDesc')?.value.trim();
     const amount = parseFloat(document.getElementById('expenseAmount')?.value);
@@ -550,23 +699,54 @@ async function updateExpense() {
     if (splitWith.length === 0) return;
 
     const category = document.getElementById('expenseCategory')?.value || "General";
-    const idx = ledgerData.expenses.findIndex(e => e.id.toString() === editingExpenseId);
-    if (idx !== -1) ledgerData.expenses[idx] = { id: editingExpenseId, date, category, desc, amount, paidBy, splitWith };
-
+    const prevExpenses = [...ledgerData.expenses];
     const targetId = editingExpenseId;
-    editingExpenseId = null; resetExpenseForm(); render();
-    await callBackend('updateExpense', { id: targetId, date, category, desc, amount, paidBy, splitWith });
+    const updatedItem = { id: targetId, date, category, desc, amount, paidBy, splitWith };
+
+    const idx = ledgerData.expenses.findIndex(e => e.id.toString() === targetId);
+    if (idx !== -1) ledgerData.expenses[idx] = updatedItem;
+
+    editingExpenseId = null;
+    resetExpenseForm();
+    render();
+    setSyncStatus('saving', t.savingText);
+
+    const res = await callBackend('updateExpense', updatedItem);
+    if (res && res.status === "success") {
+        setSyncStatus('success', t.successText);
+    } else {
+        ledgerData.expenses = prevExpenses;
+        render();
+        setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+        alert(`${t.errorPrefix} ${t.saveFailedMsg}`);
+    }
 }
 
 async function deleteExpenseFromEdit() {
     if (!editingExpenseId || !confirm("Delete this expense?")) return;
+    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     const targetId = editingExpenseId;
+    const prevExpenses = [...ledgerData.expenses];
+
     ledgerData.expenses = ledgerData.expenses.filter(e => e.id.toString() !== targetId);
-    editingExpenseId = null; resetExpenseForm(); render();
-    await callBackend('deleteExpense', { id: targetId });
+    editingExpenseId = null;
+    resetExpenseForm();
+    render();
+    setSyncStatus('saving', t.savingText);
+
+    const res = await callBackend('deleteExpense', { id: targetId });
+    if (res && res.status === "success") {
+        setSyncStatus('success', t.successText);
+    } else {
+        ledgerData.expenses = prevExpenses;
+        render();
+        setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+        alert(`${t.errorPrefix} ${t.saveFailedMsg}`);
+    }
 }
 
 async function addExpense() {
+    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     const date = formatToISODate(document.getElementById('expenseDate')?.value);
     const desc = document.getElementById('expenseDesc')?.value.trim();
     const amount = parseFloat(document.getElementById('expenseAmount')?.value);
@@ -579,9 +759,27 @@ async function addExpense() {
 
     const category = document.getElementById('expenseCategory')?.value || "General";
     const id = Date.now().toString();
-    ledgerData.expenses.push({ id, date, category, desc, amount, paidBy, splitWith });
-    resetExpenseForm(); render();
-    await callBackend('addExpense', { id, date, category, desc, amount, paidBy, splitWith });
+    const newExpense = { id, date, category, desc, amount, paidBy, splitWith };
+
+    ledgerData.expenses.push(newExpense);
+    resetExpenseForm();
+    render();
+
+    setBusyState(['btnRecordExpense'], true);
+    setSyncStatus('saving', t.savingText);
+
+    const res = await callBackend('addExpense', newExpense);
+
+    setBusyState(['btnRecordExpense'], false);
+
+    if (res && res.status === "success") {
+        setSyncStatus('success', t.successText);
+    } else {
+        ledgerData.expenses = ledgerData.expenses.filter(e => e.id.toString() !== id);
+        render();
+        setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+        alert(`${t.errorPrefix} ${t.saveFailedMsg}`);
+    }
 }
 
 function calculateSettlement() {
@@ -688,9 +886,13 @@ function render() {
 
     const indicatorEl = document.getElementById('viewModeIndicator');
     if (indicatorEl) {
+        const banner = document.getElementById('syncStatusBanner');
+        const prevBannerClass = banner ? banner.className : 'hidden mt-1.5 text-xs font-extrabold px-2.5 py-1 rounded-lg inline-block mx-auto';
+        const prevBannerText = banner ? banner.innerText : '';
+
         indicatorEl.innerHTML = currentTab ? 
-            `<span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70">${t.activeLedgerLabel || 'Active ledger:'}</span><span class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block">${currentTab.toUpperCase()}</span>` :
-            `<span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70">${t.activeLedgerLabel || 'Active ledger:'}</span><span class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block">${t.awaitingAuth || 'AWAITING AUTHENTICATION...'}</span>`;
+            `<span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70">${t.activeLedgerLabel || 'Active ledger:'}</span><span class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block">${currentTab.toUpperCase()}</span><div id="syncStatusBanner" class="${escapeHTML(prevBannerClass)}">${escapeHTML(prevBannerText)}</div>` :
+            `<span class="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-70">${t.activeLedgerLabel || 'Active ledger:'}</span><span class="text-lg sm:text-2xl font-extrabold break-words leading-tight mt-0.5 block">${t.awaitingAuth || 'AWAITING AUTHENTICATION...'}</span><div id="syncStatusBanner" class="${escapeHTML(prevBannerClass)}">${escapeHTML(prevBannerText)}</div>`;
     }
 
     ['btnDeleteLedger', 'btnOpenShare', 'btnOpenSettings'].forEach(id => { document.getElementById(id)?.classList.toggle('hidden', !currentTab); });
@@ -699,7 +901,7 @@ function render() {
 }
 
 function renderMembers() {
-    const container = document.getElementById('memberList'), saveBtn = document.getElementById('saveMembersBtn');
+    const container = document.getElementById('memberList'), saveBtn = document.getElementById('btnSaveMembers');
     if (!container) return;
     const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
     container.innerHTML = ledgerData.members.length > 0 
