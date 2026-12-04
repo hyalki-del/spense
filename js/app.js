@@ -478,19 +478,19 @@ function initTaglineCarousel() {
 
         spot.innerHTML = '';
         const wrapper = document.createElement('div');
-        wrapper.className = 'w-full h-full flex flex-col items-center justify-center px-2';
+        wrapper.className = 'w-full h-full flex items-center justify-center overflow-hidden px-2';
 
         if (isLogoStep) {
             const dirClass = `motion-${taglineItem?.dir || 'left'}`;
             wrapper.classList.add(dirClass);
             wrapper.innerHTML = `
-                <img src="logo.png" alt="SPENSE" class="h-[21rem] sm:h-[24rem] w-auto max-w-none object-contain mx-auto" onerror="this.outerHTML='<span class=\\'theme-font-head text-2xl sm:text-3xl font-black tracking-tight\\'>SPENSE</span>'">
+                <img src="logo.png" alt="SPENSE" class="h-40 sm:h-48 w-auto max-w-full object-contain mx-auto block" onerror="this.outerHTML='<span class=\\'theme-font-head text-2xl sm:text-3xl font-black tracking-tight\\'>SPENSE</span>'">
             `;
         } else {
             const dirClass = `motion-${taglineItem?.dir || 'left'}`;
             wrapper.classList.add(dirClass);
             wrapper.innerHTML = `
-                <p class="text-xs sm:text-sm font-extrabold leading-snug max-w-sm mx-auto">${escapeHTML(taglineItem?.text || '')}</p>
+                <p class="text-xs sm:text-sm font-extrabold leading-snug max-w-sm mx-auto text-center">${escapeHTML(taglineItem?.text || '')}</p>
             `;
         }
 
@@ -500,7 +500,6 @@ function initTaglineCarousel() {
     renderSlide();
     taglineInterval = setInterval(renderSlide, 3200);
 }
-
 /* ---------- Language, Currency & Theme ---------- */
 window.switchLanguage = function (lang) {
     if (!TRANSLATIONS[lang]) return;
