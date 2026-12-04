@@ -484,7 +484,7 @@ function initTaglineCarousel() {
             const dirClass = `motion-${taglineItem?.dir || 'left'}`;
             wrapper.classList.add(dirClass);
             wrapper.innerHTML = `
-                <img src="logo.png" alt="SPENSE" class="h-40 sm:h-48 w-auto max-w-full object-contain mx-auto block" onerror="this.outerHTML='<span class=\\'theme-font-head text-2xl sm:text-3xl font-black tracking-tight\\'>SPENSE</span>'">
+                <img src="logo.png" alt="SPENSE" class="h-32 sm:h-36 w-auto max-w-full object-contain mx-auto block" onerror="this.outerHTML='<span class=\\'theme-font-head text-2xl sm:text-3xl font-black tracking-tight\\'>SPENSE</span>'">
             `;
         } else {
             const dirClass = `motion-${taglineItem?.dir || 'left'}`;
