@@ -1,57 +1,614 @@
-<!-- Settlement Payment Modal -->
-<div id="settlementModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="theme-card w-full max-w-md p-6">
-    <h3 id="settlementModalTitle" data-i18n="settlementModalTitle" class="theme-font-head text-lg font-extrabold uppercase tracking-tight mb-4">Record Payment</h3>
+<!DOCTYPE html>
+<html lang="en" data-theme="silk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPENSE — Group Expense Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Inter:wght@400;600;800&family=Fredoka:wght@500;600;700&display=swap');
 
-    <div class="space-y-3 text-sm">
-      <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-100 border border-slate-200">
-        <span data-i18n="payerLabel" class="font-bold opacity-75">Payer:</span>
-        <span id="settlementPayerDisplay" class="font-extrabold"></span>
-      </div>
+    :root, [data-theme="silk"] {
+      --bg-main: #f8fafc; --card-bg: #ffffff; --text-main: #0f172a; --border-color: #cbd5e1; --accent-btn: #38bdf8;
+      --font-head: 'Inter', sans-serif; --font-body: 'Inter', sans-serif; --card-radius: 1.5rem;
+      --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); --btn-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+    [data-theme="toon"] {
+      --bg-main: #f3f4f6; --card-bg: #ffffff; --text-main: #0f172a; --border-color: #0f172a; --accent-btn: #facc15;
+      --font-head: 'Fredoka', sans-serif; --font-body: 'Inter', sans-serif; --card-radius: 1.25rem;
+      --card-shadow: 4px 4px 0px #0f172a; --btn-shadow: 3px 3px 0px #0f172a;
+    }
+    [data-theme="neon"] {
+      --bg-main: #10151e; --card-bg: #171e2b; --text-main: #e2e8f0; --border-color: #2b3648; --accent-btn: #38bdf8;
+      --font-head: 'JetBrains Mono', monospace; --font-body: 'JetBrains Mono', monospace; --card-radius: 1rem;
+      --card-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.55); --btn-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
 
-      <div>
-        <label for="settlementDate" data-i18n="dateLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">Date</label>
-        <input id="settlementDate" type="date" class="theme-input w-full px-3 py-2 text-sm font-bold">
-      </div>
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .theme-font-head { font-family: var(--font-head); }
+    .theme-card {
+      background-color: var(--card-bg);
+      border: 2px solid var(--border-color);
+      border-radius: var(--card-radius);
+      box-shadow: var(--card-shadow);
+      position: relative;
+      min-width: 280px;
+      min-height: 140px;
+      overflow: hidden;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    [data-theme="toon"] .theme-card { border: 3px solid var(--border-color); }
+    .theme-header { border-bottom-width: 3px; }
 
-      <div>
-        <label for="settlementToInput" data-i18n="payToLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">To</label>
-        <input id="settlementToInput" type="text" readonly class="theme-input w-full px-3 py-2 text-sm font-bold opacity-80">
-      </div>
+    /* HARDWARE-ACCELERATED 4-DIRECTIONAL SLIDING KEYFRAME ENGINE */
+    @keyframes animLeft {
+      0% { transform: translateX(-120%); opacity: 0; }
+      15%, 85% { transform: translateX(0); opacity: 1; }
+      100% { transform: translateX(120%); opacity: 0; }
+    }
+    @keyframes animRight {
+      0% { transform: translateX(120%); opacity: 0; }
+      15%, 85% { transform: translateX(0); opacity: 1; }
+      100% { transform: translateX(-120%); opacity: 0; }
+    }
+    @keyframes animTop {
+      0% { transform: translateY(-120%); opacity: 0; }
+      15%, 85% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(120%); opacity: 0; }
+    }
+    @keyframes animBottom {
+      0% { transform: translateY(120%); opacity: 0; }
+      15%, 85% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(-120%); opacity: 0; }
+    }
 
-      <div>
-        <label for="settlementAmountInput" data-i18n="amountLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">Amount</label>
-        <div class="relative flex items-center">
-          <span id="settlementCurrencySymbol" class="absolute left-3 font-extrabold text-sm opacity-75">$</span>
-          <input id="settlementAmountInput" type="number" step="0.01" min="0.01" class="theme-input w-full pl-8 pr-3 py-2 text-sm font-extrabold">
+    .motion-left   { animation: animLeft 3.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    .motion-right  { animation: animRight 3.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    .motion-top    { animation: animTop 3.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    .motion-bottom { animation: animBottom 3.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+    .theme-input {
+      background-color: var(--card-bg);
+      border: 2px solid var(--border-color);
+      border-radius: 0.85rem;
+      color: var(--text-main);
+      outline: none;
+    }
+    .theme-input:focus {
+      border-color: var(--text-main);
+      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.1);
+    }
+    [data-theme="neon"] .theme-input { background-color: #121722; }
+    [data-theme="neon"] .theme-input:focus {
+      border-color: #67e8f9;
+      box-shadow: 0 0 0 2px rgba(103, 232, 249, 0.16);
+    }
+    [data-theme="toon"] .theme-input {
+      border: 3px solid var(--border-color);
+      box-shadow: 2px 2px 0px #0f172a;
+    }
+
+    .theme-btn {
+      border: 2px solid var(--border-color);
+      border-radius: 0.85rem;
+      font-weight: 800;
+      box-shadow: var(--btn-shadow);
+      transition: transform 0.1s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+    .theme-btn:hover:not(:disabled) { filter: brightness(1.05); }
+    .theme-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+    .theme-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    [data-theme="neon"] .theme-btn { border-color: rgba(103, 232, 249, 0.28); }
+    [data-theme="toon"] .theme-btn {
+      border: 3px solid var(--border-color);
+      box-shadow: 3px 3px 0px #0f172a;
+    }
+
+    .card-drag-handle {
+      position: absolute; top: 12px; right: 12px; width: 28px; height: 28px; cursor: grab; z-index: 30;
+      background: rgba(0,0,0,0.06); border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 14px; opacity: 0.6; transition: opacity 0.2s, background 0.2s; user-select: none;
+    }
+    .card-drag-handle:hover { opacity: 1; background: rgba(0,0,0,0.12); }
+    [data-theme="neon"] .card-drag-handle { background: rgba(255,255,255,0.08); color: #cbd5e1; }
+    [data-theme="neon"] .card-drag-handle:hover { background: rgba(255,255,255,0.15); }
+
+    .option-btn-selected {
+      border-color: #0f172a !important;
+      background-color: #fef3c7 !important;
+      box-shadow: 0 0 0 2px #0f172a !important;
+      transform: scale(1.02);
+    }
+    [data-theme="neon"] .option-btn-selected {
+      border-color: #6ee7b7 !important;
+      background-color: rgba(110, 231, 183, 0.16) !important;
+      color: #a7f3d0 !important;
+      box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.35) !important;
+    }
+
+    .status-saving { background-color: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .status-success { background-color: #d1fae5; color: #065f46; border: 1px solid #10b981; }
+    .status-error { background-color: #ffe4e6; color: #9f1239; border: 1px solid #f43f5e; }
+    [data-theme="neon"] .status-saving { background-color: rgba(251, 191, 36, 0.14); color: #fde68a; border-color: rgba(251, 191, 36, 0.32); }
+    [data-theme="neon"] .status-success { background-color: rgba(52, 211, 153, 0.14); color: #a7f3d0; border-color: rgba(52, 211, 153, 0.32); }
+    [data-theme="neon"] .status-error { background-color: rgba(251, 113, 133, 0.14); color: #fecdd3; border-color: rgba(251, 113, 133, 0.34); }
+
+    .settlement-row {
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .settlement-row:hover {
+      background-color: #ecfdf5;
+      border-color: #34d399;
+      transform: translateY(-1px);
+    }
+    [data-theme="neon"] .settlement-row:hover {
+      background-color: rgba(16, 185, 129, 0.16);
+      border-color: rgba(110, 231, 183, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen py-6 px-4 sm:px-6 lg:px-8">
+  <div id="appContainer" class="max-w-5xl mx-auto space-y-6">
+
+    <!-- HEADER CARD -->
+    <header data-card-id="header" class="theme-card p-5 sm:p-6">
+      <div class="card-drag-handle" draggable="true" title="Drag to reorder">⋮⋮</div>
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pr-8">
+        <div class="flex items-center gap-4 min-h-[76px] overflow-hidden flex-1">
+          <button
+            type="button"
+            onclick="window.goHome()"
+            class="flex items-center gap-2.5 text-left cursor-pointer flex-shrink-0 group">
+            <span class="theme-font-head text-2xl sm:text-3xl font-black tracking-tight">SPENSE</span>
+          </button>
+          <div class="h-12 w-px bg-current/15 hidden sm:block"></div>
+          <div id="taglineSpot" class="w-full h-full flex items-center justify-center min-h-[64px]"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btnOpenSettings"
+            type="button"
+            onclick="window.openSettingsModal()"
+            data-i18n="settingsBtn"
+            class="hidden theme-btn px-3.5 py-2 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
+            ⚙ Settings
+          </button>
+          <button
+            id="btnOpenShare"
+            type="button"
+            onclick="window.openShareModal()"
+            data-i18n="shareLinkBtn"
+            class="hidden theme-btn px-3.5 py-2 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
+            Share Link
+          </button>
+          <button
+            id="btnDeleteLedger"
+            type="button"
+            onclick="window.deleteActiveLedger()"
+            data-i18n="deleteBtn"
+            class="hidden theme-btn bg-rose-500 hover:bg-rose-600 text-white px-3.5 py-2 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
+            Delete
+          </button>
         </div>
       </div>
+
+      <div class="mt-4 pt-3 border-t border-current/10 flex flex-wrap items-center justify-between gap-2">
+        <div id="viewModeIndicator"></div>
+        <div class="flex items-center gap-2 text-xs font-extrabold">
+          <span class="px-2.5 py-1 rounded-lg bg-current/10">
+            Participants: <span id="memberCountBadge">0</span>
+          </span>
+          <span class="px-2.5 py-1 rounded-lg bg-current/10">
+            Entries: <span id="expenseCountBadge">0</span>
+          </span>
+        </div>
+      </div>
+
+      <div id="syncStatusBanner" class="hidden mt-3 w-full text-xs font-extrabold px-3 py-2 rounded-xl text-center"></div>
+
+      <div id="layoutActionBar" class="hidden mt-3 flex justify-end">
+        <button
+          type="button"
+          onclick="window.saveCardLayout()"
+          class="theme-btn px-4 py-2 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
+          Save Layout
+        </button>
+      </div>
+    </header>
+
+    <!-- PARTICIPANTS & EXPENSE GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- PARTICIPANTS CARD -->
+      <section data-card-id="participants" class="theme-card p-5 sm:p-6 lg:col-span-5">
+        <div class="card-drag-handle" draggable="true" title="Drag to reorder">⋮⋮</div>
+        <div class="pr-8 mb-4">
+          <h2 data-i18n="participantsTitle" class="theme-font-head text-lg font-extrabold uppercase tracking-tight">Participants</h2>
+          <p data-i18n="participantsSub" class="text-xs opacity-75 mt-0.5">Add or remove people from this group.</p>
+        </div>
+
+        <div class="flex gap-2 mb-4">
+          <input
+            id="memberName"
+            type="text"
+            data-i18n-ph="namePlaceholder"
+            placeholder="Name..."
+            onkeydown="if(event.key==='Enter'){event.preventDefault();window.addMemberDirect();}"
+            class="theme-input flex-1 px-3.5 py-2 text-sm font-bold" />
+          <button
+            id="btnAddMember"
+            type="button"
+            onclick="window.addMemberDirect()"
+            data-i18n="addBtn"
+            class="theme-btn px-4 py-2 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
+            Add
+          </button>
+        </div>
+
+        <div id="memberList" class="flex flex-wrap gap-2 text-xs min-h-[42px]"></div>
+
+        <button
+          id="btnSaveMembers"
+          type="button"
+          onclick="window.saveMembers()"
+          data-i18n="saveMembersBtn"
+          class="hidden mt-4 w-full theme-btn py-2.5 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
+          Save Participants
+        </button>
+      </section>
+
+      <!-- EXPENSE FORM CARD -->
+      <section id="expenseFormSection" data-card-id="expense" class="theme-card p-5 sm:p-6 lg:col-span-7">
+        <div class="card-drag-handle" draggable="true" title="Drag to reorder">⋮⋮</div>
+        <div class="pr-8 mb-4">
+          <h2 id="expenseFormTitle" data-i18n="newExpenseTitle" class="theme-font-head text-lg font-extrabold uppercase tracking-tight">New Expense</h2>
+          <p id="expenseFormSub" data-i18n="newExpenseSub" class="text-xs opacity-75 mt-0.5">Log a transaction to split.</p>
+        </div>
+
+        <div class="space-y-3.5 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="expenseDate" data-i18n="dateLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">Date</label>
+              <input id="expenseDate" type="date" class="theme-input w-full px-3 py-2 text-sm font-bold" />
+            </div>
+            <div>
+              <label for="expenseCategory" data-i18n="categoryLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">Category</label>
+              <select id="expenseCategory" class="theme-input w-full px-3 py-2 text-sm font-bold"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="expenseDesc" data-i18n="descLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">Description</label>
+              <input
+                id="expenseDesc"
+                type="text"
+                data-i18n-ph="descPlaceholder"
+                placeholder="e.g. Dinner"
+                class="theme-input w-full px-3 py-2 text-sm font-bold" />
+            </div>
+            <div>
+              <label for="expenseAmount" data-i18n="amountLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">Amount</label>
+              <div class="relative flex items-center">
+                <span id="currencySymbol" class="absolute left-3 font-extrabold text-sm opacity-75">$</span>
+                <input
+                  id="expenseAmount"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  placeholder="0.00"
+                  class="theme-input w-full pl-8 pr-3 py-2 text-sm font-extrabold" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="expensePaidBy" data-i18n="paidByLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">Paid By</label>
+            <select id="expensePaidBy" class="theme-input w-full px-3 py-2 text-sm font-bold"></select>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span data-i18n="splitBetweenLabel" class="text-xs font-extrabold uppercase tracking-wider">Split Between:</span>
+              <button
+                type="button"
+                onclick="window.selectAllSplits()"
+                data-i18n="selectAllBtn"
+                class="text-xs font-extrabold underline cursor-pointer opacity-80 hover:opacity-100">
+                Select All
+              </button>
+            </div>
+            <div id="splitCheckboxes" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+
+          <div id="expenseFormActions" class="pt-1">
+            <button
+              id="btnRecordExpense"
+              type="button"
+              onclick="window.addExpense()"
+              data-i18n="recordExpenseBtn"
+              class="w-full theme-btn py-3 text-sm font-extrabold cursor-pointer rounded-xl">
+              Record Expense
+            </button>
+          </div>
+        </div>
+      </section>
     </div>
 
-    <div class="flex items-center justify-end gap-2 mt-5">
-      <button
-        id="btnDeleteSettlement"
-        type="button"
-        onclick="window.deleteSettlementPayment()"
-        data-i18n="deletePaymentBtn"
-        class="hidden mr-auto theme-btn bg-rose-500 hover:bg-rose-600 text-white px-3.5 py-2.5 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
-        Delete Payment
-      </button>
-      <button
-        type="button"
-        onclick="window.closeSettlementModal()"
-        data-i18n="closeBtn"
-        class="theme-btn bg-slate-200 hover:bg-slate-300 text-slate-800 px-3.5 py-2.5 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
-        Close
-      </button>
-      <button
-        id="btnConfirmSettlement"
-        type="button"
-        onclick="window.submitSettlementPayment()"
-        data-i18n="savePaymentBtn"
-        class="theme-btn bg-emerald-400 hover:bg-emerald-500 text-slate-900 px-3.5 py-2.5 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
-        Save Payment
-      </button>
+    <!-- SETTLEMENT & HISTORY GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- SETTLEMENT MATRIX CARD -->
+      <section data-card-id="settlement" class="theme-card p-5 sm:p-6 lg:col-span-5">
+        <div class="card-drag-handle" draggable="true" title="Drag to reorder">⋮⋮</div>
+        <div class="flex items-center justify-between gap-2 pr-8 mb-4">
+          <h2 data-i18n="settlementTitle" class="theme-font-head text-lg font-extrabold uppercase tracking-tight">Settlement Matrix</h2>
+          <button
+            type="button"
+            onclick="window.copySettlementSummary()"
+            data-i18n="copySummaryBtn"
+            class="theme-btn px-3 py-1.5 text-[11px] font-black uppercase tracking-wider cursor-pointer rounded-xl">
+            Copy Summary
+          </button>
+        </div>
+
+        <div id="settlementList" class="space-y-2 text-xs"></div>
+      </section>
+
+      <!-- LEDGER HISTORY CARD -->
+      <section data-card-id="history" class="theme-card p-5 sm:p-6 lg:col-span-7">
+        <div class="card-drag-handle" draggable="true" title="Drag to reorder">⋮⋮</div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pr-8 mb-4">
+          <div>
+            <h2 data-i18n="historyTitle" class="theme-font-head text-lg font-extrabold uppercase tracking-tight inline">Ledger History</h2>
+            <span data-i18n="clickToEditSub" class="text-xs opacity-70 ml-1.5">(Click item to edit)</span>
+          </div>
+          <button
+            type="button"
+            onclick="window.generateLedgerReport()"
+            data-i18n="generateReportBtn"
+            class="theme-btn px-3 py-1.5 text-[11px] font-black uppercase tracking-wider cursor-pointer rounded-xl">
+            Generate Report
+          </button>
+        </div>
+
+        <ul id="expenseHistory" class="space-y-2 text-xs max-h-[420px] overflow-y-auto pr-1"></ul>
+      </section>
     </div>
   </div>
-</div>
+
+  <!-- WELCOME / AUTH MODAL -->
+  <div id="welcomeModal" class="fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="theme-card w-full max-w-md p-6">
+      <div class="text-center mb-5">
+        <h1 class="theme-font-head text-2xl font-black tracking-tight">SPENSE</h1>
+        <p data-i18n="modalSub" class="text-xs opacity-75 mt-1">Create or open a confidential group ledger.</p>
+      </div>
+
+      <div class="flex gap-2 mb-5 p-1 rounded-2xl bg-current/5">
+        <button
+          id="tabCreateBtn"
+          type="button"
+          onclick="window.switchModalTab('create')"
+          data-i18n="tabCreate"
+          class="flex-1 theme-btn py-2 text-xs font-black uppercase tracking-wider bg-amber-300 text-slate-900 rounded-xl cursor-pointer">
+          Create New
+        </button>
+        <button
+          id="tabRecallBtn"
+          type="button"
+          onclick="window.switchModalTab('recall')"
+          data-i18n="tabRecall"
+          class="flex-1 theme-btn py-2 text-xs font-black uppercase tracking-wider bg-transparent text-slate-500 rounded-xl cursor-pointer">
+          Recall Existing
+        </button>
+      </div>
+
+      <div id="createSection" class="space-y-3.5 text-sm">
+        <div>
+          <label for="newLedgerName" data-i18n="ledgerNameLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">Ledger Name</label>
+          <input
+            id="newLedgerName"
+            type="text"
+            data-i18n-ph="ledgerNamePh"
+            placeholder="e.g. dinner-club"
+            class="theme-input w-full px-3.5 py-2 text-sm font-bold" />
+        </div>
+        <div>
+          <label for="newLedgerPin" data-i18n="setPinLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">Set 4-Digit PIN</label>
+          <input
+            id="newLedgerPin"
+            type="password"
+            maxlength="4"
+            inputmode="numeric"
+            placeholder="••••"
+            class="theme-input w-full px-3.5 py-2 text-sm font-bold tracking-widest" />
+        </div>
+        <button
+          id="btnInitializeLedger"
+          type="button"
+          onclick="window.createNewLedger()"
+          data-i18n="initializeBtn"
+          class="w-full theme-btn py-3 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl mt-2">
+          Initialize Ledger
+        </button>
+      </div>
+
+      <div id="recallSection" class="hidden space-y-3.5 text-sm">
+        <div>
+          <label for="archiveSelect" data-i18n="selectArchiveLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">Select Archive</label>
+          <select id="archiveSelect" class="theme-input w-full px-3.5 py-2 text-sm font-bold"></select>
+        </div>
+        <div>
+          <label for="recallLedgerPin" data-i18n="enterPinLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">Enter 4-Digit PIN</label>
+          <input
+            id="recallLedgerPin"
+            type="password"
+            maxlength="4"
+            inputmode="numeric"
+            placeholder="••••"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();window.recallLedger();}"
+            class="theme-input w-full px-3.5 py-2 text-sm font-bold tracking-widest" />
+        </div>
+        <button
+          type="button"
+          onclick="window.recallLedger()"
+          data-i18n="accessLedgerBtn"
+          class="w-full theme-btn py-3 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl mt-2">
+          Access Ledger
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="theme-card w-full max-w-md p-6">
+      <h3 data-i18n="settingsModalTitle" class="theme-font-head text-lg font-extrabold uppercase tracking-tight mb-4">Ledger Settings</h3>
+
+      <div class="space-y-4 text-xs">
+        <div>
+          <span data-i18n="languageLabel" class="block font-extrabold uppercase tracking-wider mb-2">Language</span>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="setLangTR" type="button" onclick="window.selectSettingsLang('tr')" class="theme-btn py-2 font-black cursor-pointer rounded-xl">Türkçe</button>
+            <button id="setLangEN" type="button" onclick="window.selectSettingsLang('en')" class="theme-btn py-2 font-black cursor-pointer rounded-xl">English</button>
+            <button id="setLangDE" type="button" onclick="window.selectSettingsLang('de')" class="theme-btn py-2 font-black cursor-pointer rounded-xl">Deutsch</button>
+          </div>
+        </div>
+
+        <div>
+          <span data-i18n="currencyLabel" class="block font-extrabold uppercase tracking-wider mb-2">Currency</span>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="setCurrUSD" type="button" onclick="window.selectSettingsCurrency('USD')" class="theme-btn py-2 font-black cursor-pointer rounded-xl">USD ($)</button>
+            <button id="setCurrEUR" type="button" onclick="window.selectSettingsCurrency('EUR')" class="theme-btn py-2 font-black cursor-pointer rounded-xl">EUR (€)</button>
+            <button id="setCurrTRY" type="button" onclick="window.selectSettingsCurrency('TRY')" class="theme-btn py-2 font-black cursor-pointer rounded-xl">TRY (₺)</button>
+          </div>
+        </div>
+
+        <div>
+          <span data-i18n="themeLabel" class="block font-extrabold uppercase tracking-wider mb-2">Visual Template</span>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="setThemeSilk" type="button" onclick="window.selectSettingsTheme('Silk')" class="theme-btn py-2 font-black cursor-pointer rounded-xl">Silk</button>
+            <button id="setThemeToon" type="button" onclick="window.selectSettingsTheme('Toon')" class="theme-btn py-2 font-black cursor-pointer rounded-xl">Toon</button>
+            <button id="setThemeNeon" type="button" onclick="window.selectSettingsTheme('Neon')" class="theme-btn py-2 font-black cursor-pointer rounded-xl">Neon</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 mt-6">
+        <button
+          type="button"
+          onclick="window.closeSettingsModal()"
+          data-i18n="closeBtn"
+          class="theme-btn bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
+          Close
+        </button>
+        <button
+          id="btnSaveSettings"
+          type="button"
+          onclick="window.saveSettings()"
+          data-i18n="saveSettingsBtn"
+          class="theme-btn bg-emerald-400 hover:bg-emerald-500 text-slate-900 px-4 py-2 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
+          Save Settings
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHARE MODAL -->
+  <div id="shareModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="theme-card w-full max-w-md p-6">
+      <h3 data-i18n="shareLinkHeader" class="theme-font-head text-lg font-extrabold uppercase tracking-tight">Share Ledger Link</h3>
+      <p data-i18n="shareLinkSub" class="text-xs opacity-75 mt-1 mb-4">Anyone with this link will only need to enter PIN.</p>
+
+      <div class="flex gap-2">
+        <input id="shareLinkInput" type="text" readonly class="theme-input flex-1 px-3 py-2 text-xs font-bold" />
+        <button
+          type="button"
+          onclick="window.copyShareLink()"
+          data-i18n="copyBtn"
+          class="theme-btn px-4 py-2 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
+          Copy
+        </button>
+      </div>
+
+      <div class="flex justify-end mt-5">
+        <button
+          type="button"
+          onclick="window.closeShareModal()"
+          data-i18n="closeBtn"
+          class="theme-btn px-4 py-2 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTLEMENT PAYMENT MODAL -->
+  <div id="settlementModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="theme-card w-full max-w-md p-6">
+      <h3 id="settlementModalTitle" data-i18n="settlementModalTitle" class="theme-font-head text-lg font-extrabold uppercase tracking-tight mb-4">Record Payment</h3>
+
+      <div class="space-y-3 text-sm">
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-100 border border-slate-200">
+          <span data-i18n="payerLabel" class="font-bold opacity-75">Payer:</span>
+          <span id="settlementPayerDisplay" class="font-extrabold"></span>
+        </div>
+
+        <div>
+          <label for="settlementDate" data-i18n="dateLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">Date</label>
+          <input id="settlementDate" type="date" class="theme-input w-full px-3 py-2 text-sm font-bold" />
+        </div>
+
+        <div>
+          <label for="settlementToInput" data-i18n="payToLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">To</label>
+          <input id="settlementToInput" type="text" readonly class="theme-input w-full px-3 py-2 text-sm font-bold opacity-80" />
+        </div>
+
+        <div>
+          <label for="settlementAmountInput" data-i18n="amountLabel" class="block text-xs font-extrabold uppercase tracking-wider mb-1">Amount</label>
+          <div class="relative flex items-center">
+            <span id="settlementCurrencySymbol" class="absolute left-3 font-extrabold text-sm opacity-75">$</span>
+            <input id="settlementAmountInput" type="number" step="0.01" min="0.01" class="theme-input w-full pl-8 pr-3 py-2 text-sm font-extrabold" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button
+          id="btnDeleteSettlement"
+          type="button"
+          onclick="window.deleteSettlementPayment()"
+          data-i18n="deletePaymentBtn"
+          class="hidden mr-auto theme-btn bg-rose-500 hover:bg-rose-600 text-white px-3.5 py-2.5 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
+          Delete Payment
+        </button>
+        <button
+          type="button"
+          onclick="window.closeSettlementModal()"
+          data-i18n="closeBtn"
+          class="theme-btn bg-slate-200 hover:bg-slate-300 text-slate-800 px-3.5 py-2.5 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
+          Close
+        </button>
+        <button
+          id="btnConfirmSettlement"
+          type="button"
+          onclick="window.submitSettlementPayment()"
+          data-i18n="savePaymentBtn"
+          class="theme-btn bg-emerald-400 hover:bg-emerald-500 text-slate-900 px-3.5 py-2.5 text-xs font-black uppercase tracking-wider cursor-pointer rounded-xl">
+          Save Payment
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
