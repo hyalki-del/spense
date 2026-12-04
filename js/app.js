@@ -59,7 +59,8 @@ const TRANSLATIONS = {
         reportHistoryTitle: "ITEMIZED TRANSACTION HISTORY", reportPaidBy: "Paid By", reportSplitWith: "Split With",
         savingText: "Saving...", successText: "Saved to Google Sheets.", errorPrefix: "ERROR:",
         saveFailedMsg: "Failed to save to Google Sheets. Please check your connection and try again.",
-        settlementModalTitle: "Record Payment", editSettlementModalTitle: "Update Payment", payerLabel: "Payer:", payToLabel: "To", savePaymentBtn: "Save Payment",
+        settlementModalTitle: "Record Payment", editSettlementModalTitle: "Update Payment", payerLabel: "Payer:", payToLabel: "To",
+        savePaymentBtn: "Save Payment", deletePaymentBtn: "Delete Payment", deletePaymentConfirm: "Delete this payment?",
         recordPaymentAction: "Record Payment", paymentDescPrefix: "Payment to", noPaymentsRecorded: "No settlement payments recorded yet.",
         invalidAmountMsg: "Please enter a valid payment amount greater than zero.",
         categories: { "Food & Drink": "Food & Drink", "Transport": "Transport", "Accommodation": "Accommodation", "Shopping": "Shopping", "Entertainment": "Entertainment", "Settlement": "Settlement", "Other": "Other" },
@@ -97,7 +98,8 @@ const TRANSLATIONS = {
         reportHistoryTitle: "DETAYLI İŞLEM GEÇMİŞİ", reportPaidBy: "Ödeyen", reportSplitWith: "Paylaşanlar",
         savingText: "Kaydediliyor...", successText: "Başarılı: Google Sheets'e kaydedildi.", errorPrefix: "HATA:",
         saveFailedMsg: "Google Sheets'e kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
-        settlementModalTitle: "Ödeme Kaydet", editSettlementModalTitle: "Ödemeyi Güncelle", payerLabel: "Ödeyen:", payToLabel: "Kime", savePaymentBtn: "Ödemeyi Kaydet",
+        settlementModalTitle: "Ödeme Kaydet", editSettlementModalTitle: "Ödemeyi Güncelle", payerLabel: "Ödeyen:", payToLabel: "Kime",
+        savePaymentBtn: "Ödemeyi Kaydet", deletePaymentBtn: "Ödemeyi Sil", deletePaymentConfirm: "Bu ödemeyi silmek istiyor musunuz?",
         recordPaymentAction: "Ödeme Gir", paymentDescPrefix: "Ödeme:", noPaymentsRecorded: "Henüz borç ödemesi kaydedilmedi.",
         invalidAmountMsg: "Lütfen sıfırdan büyük geçerli bir tutar girin.",
         categories: { "Food & Drink": "Yiyecek & İçecek", "Transport": "Ulaşım", "Accommodation": "Konaklama", "Shopping": "Alışveriş", "Entertainment": "Eğlence", "Settlement": "Ödeme", "Other": "Diğer" },
@@ -135,7 +137,8 @@ const TRANSLATIONS = {
         reportHistoryTitle: "TRANSAKTIONSVERLAUF", reportPaidBy: "Bezahlt von", reportSplitWith: "Aufgeteilt mit",
         savingText: "Wird gespeichert...", successText: "Erfolgreich in Google Sheets gespeichert.", errorPrefix: "FEHLER:",
         saveFailedMsg: "Speichern in Google Sheets fehlgeschlagen. Bitte Verbindung prüfen.",
-        settlementModalTitle: "Zahlung Erfassen", editSettlementModalTitle: "Zahlung Aktualisieren", payerLabel: "Zahler:", payToLabel: "An", savePaymentBtn: "Zahlung Speichern",
+        settlementModalTitle: "Zahlung Erfassen", editSettlementModalTitle: "Zahlung Aktualisieren", payerLabel: "Zahler:", payToLabel: "An",
+        savePaymentBtn: "Zahlung Speichern", deletePaymentBtn: "Zahlung Löschen", deletePaymentConfirm: "Diese Zahlung löschen?",
         recordPaymentAction: "Zahlung Erfassen", paymentDescPrefix: "Zahlung an", noPaymentsRecorded: "Noch keine Ausgleichszahlungen erfasst.",
         invalidAmountMsg: "Bitte geben Sie einen gültigen Betrag größer als null ein.",
         categories: { "Food & Drink": "Essen & Trinken", "Transport": "Transport", "Accommodation": "Unterkunft", "Shopping": "Einkaufen", "Entertainment": "Unterhaltung", "Settlement": "Ausgleich", "Other": "Sonstiges" },
@@ -291,6 +294,7 @@ function openSettlementModal(debtor, creditor, amount, existingPayment = null) {
     const toEl = document.getElementById('settlementToInput');
     const amtEl = document.getElementById('settlementAmountInput');
     const symEl = document.getElementById('settlementCurrencySymbol');
+    const deleteBtn = document.getElementById('btnDeleteSettlement');
 
     if (titleEl) titleEl.innerText = isEditing ? (t.editSettlementModalTitle || t.settlementModalTitle) : t.settlementModalTitle;
     if (payerEl) payerEl.innerText = canonicalDebtor;
@@ -298,6 +302,10 @@ function openSettlementModal(debtor, creditor, amount, existingPayment = null) {
     if (toEl) toEl.value = canonicalCreditor;
     if (amtEl) amtEl.value = numAmount.toFixed(2);
     if (symEl) symEl.innerText = getCurrencySymbol();
+    if (deleteBtn) {
+        deleteBtn.classList.toggle('hidden', !isEditing);
+        deleteBtn.innerText = t.deletePaymentBtn || 'Delete Payment';
+    }
 
     document.getElementById('settlementModal')?.classList.remove('hidden');
     amtEl?.focus();
@@ -312,6 +320,7 @@ function openEditSettlementModal(id) {
 
 function closeSettlementModal() {
     activeSettlementPayment = null;
+    document.getElementById('btnDeleteSettlement')?.classList.add('hidden');
     document.getElementById('settlementModal')?.classList.add('hidden');
 }
 
@@ -358,13 +367,42 @@ async function submitSettlementPayment() {
     closeSettlementModal();
     render();
 
-    setBusyState(['btnRecordExpense', 'btnConfirmSettlement'], true);
+    setBusyState(['btnRecordExpense', 'btnConfirmSettlement', 'btnDeleteSettlement'], true);
     setSyncStatus('saving', t.savingText);
 
     const actionName = isEditing ? 'updateExpense' : 'addExpense';
     const res = await callBackend(actionName, paymentRecord);
 
-    setBusyState(['btnRecordExpense', 'btnConfirmSettlement'], false);
+    setBusyState(['btnRecordExpense', 'btnConfirmSettlement', 'btnDeleteSettlement'], false);
+
+    if (res && res.status === "success") {
+        setSyncStatus('success', t.successText);
+    } else {
+        ledgerData.expenses = prevExpenses;
+        render();
+        setSyncStatus('error', `${t.errorPrefix} ${res?.message || t.saveFailedMsg}`);
+        alert(`${t.errorPrefix} ${t.saveFailedMsg}`);
+    }
+}
+
+async function deleteSettlementPayment() {
+    if (!activeSettlementPayment || activeSettlementPayment.mode !== 'edit' || !activeSettlementPayment.id || !currentTab) return;
+    const t = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
+    if (!confirm(t.deletePaymentConfirm || "Delete this payment?")) return;
+
+    const targetId = activeSettlementPayment.id.toString();
+    const prevExpenses = [...ledgerData.expenses];
+
+    ledgerData.expenses = ledgerData.expenses.filter(e => e.id.toString() !== targetId);
+    closeSettlementModal();
+    render();
+
+    setBusyState(['btnRecordExpense', 'btnConfirmSettlement', 'btnDeleteSettlement'], true);
+    setSyncStatus('saving', t.savingText);
+
+    const res = await callBackend('deleteExpense', { id: targetId });
+
+    setBusyState(['btnRecordExpense', 'btnConfirmSettlement', 'btnDeleteSettlement'], false);
 
     if (res && res.status === "success") {
         setSyncStatus('success', t.successText);
@@ -1353,6 +1391,7 @@ window.saveCardLayout = saveCardLayout; window.selectAllSplits = selectAllSplits
 window.selectSettingsLang = selectSettingsLang; window.selectSettingsCurrency = selectSettingsCurrency; window.selectSettingsTheme = selectSettingsTheme;
 window.openSettlementModal = openSettlementModal; window.openEditSettlementModal = openEditSettlementModal;
 window.closeSettlementModal = closeSettlementModal; window.submitSettlementPayment = submitSettlementPayment;
+window.deleteSettlementPayment = deleteSettlementPayment;
 
 document.addEventListener('DOMContentLoaded', () => {
     initTaglineCarousel(); 
